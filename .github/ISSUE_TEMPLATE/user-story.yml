@@ -1,0 +1,47 @@
+name: 유저 스토리
+description: 프로덕트 백로그에 넣을 할 일을 "누가, 왜, 무엇을" 형식으로 적습니다.
+title: "[스토리] "
+labels: ["user-story", "needs-estimate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **(누가)** 은/는 **(왜)** 위해서 **(무엇을)** 를 원한다.
+        예: 퇴근 후 공부하는 직장인 스터디원은 바쁜 주에도 스터디 모임에서 빠지지 않기 위해서 모임 30분 전에 출석 알림을 받기를 원한다.
+  - type: input
+    id: who
+    attributes:
+      label: 고객 / 사용자 (누가)
+      placeholder: 퇴근 후 공부하는 직장인 스터디원
+    validations:
+      required: true
+  - type: input
+    id: why
+    attributes:
+      label: 목적 / 목표 (왜)
+      placeholder: 바쁜 주에도 스터디 모임에서 빠지지 않기
+    validations:
+      required: true
+  - type: input
+    id: what
+    attributes:
+      label: 필요 / 욕구 (무엇을)
+      placeholder: 모임 30분 전에 출석 알림을 받기
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      description: 스프린트 리뷰에서 무엇을 보여 주면 끝난 것인지 적습니다.
+      placeholder: |
+        - 모임 30분 전에 알림이 온다
+        - 알림을 누르면 출석 체크 화면이 열린다
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 세부 할 일
+      description: 스프린트 플래닝에서 개발팀이 채웁니다. 세부 할 일마다 시간 단위로 추정합니다.
+      placeholder: |
+        - [ ] 알림 예약 API 만들기 (3h)
+        - [ ] 출석 체크 화면 만들기 (4h)

@@ -1,0 +1,10 @@
+01-signup.md|이메일로 가입하고 로그인하기|3|Sprint 1|closed
+02-create-room.md|스터디 방 만들기|3|Sprint 1|closed
+03-invite.md|초대 링크로 스터디 방에 참여하기|2|Sprint 1|closed
+04-attendance.md|출석 체크 기능 만들기|2|Sprint 2|open
+05-progress.md|주간 진도 기록하기|5|Sprint 2|open
+06-landing.md|베타 신청 랜딩 페이지 만들기|1|Sprint 3|open
+07-search.md|스터디 찾기 검색|8|Sprint 3|open
+08-invite-expiry.md|초대 링크 만료 기간 늘리기|-||open
+09-progress-chart.md|진도를 그래프로 보기|-||open
+10-dark-mode.md|다크 모드|-||open

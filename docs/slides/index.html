@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스크럼 한 바퀴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   모두의연구소 (Modulabs) RED SLIDE TEMPLATE
+   Fixed 16:9 stage (1920×1080) scaled to viewport. Single file.
+   Brand palette extracted from the official Modulabs red template.
+   ============================================================ */
+:root{
+  --stage-bg:#d9d7d2;          /* letterbox outside the 16:9 stage */
+  --bg:#F5F7FA;                /* content slide base */
+  --ink:#333333; --ink2:#5b5b62; --muted:#9a9aa0;
+  --coral:#F66B6E;             /* cover / section full-bleed bg + brand */
+  --red:#F7585C;               /* accent: rules, highlights, arrows */
+  --red-soft:#F98386;          /* solid soft-coral (T outputs, fills) */
+  --pink:#FDE3E4; --pink-bd:#F3AEB0;  /* light pink cells (E embeddings) */
+  --navy:#31538F;              /* secondary accent (C / [CLS] / strong box) */
+  --line:rgba(0,0,0,.10);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --sans:'Noto Sans KR',sans-serif; --lat:'Archivo',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+
+/* ===== MANDATORY FIXED-STAGE BASE (do not change) =====
+   NOT responsive: the deck is a fixed 16:9 (1920×1080) artifact. The .deck-frame is the
+   largest 16:9 box that fits the window (pure CSS); .deck-stage is scaled to fill it (one JS line).
+   Off-16:9 windows just get gray letterbox bands — that's a side effect, not a supported layout. */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg);}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg);display:flex;align-items:center;justify-content:center;}
+.deck-frame{position:relative;width:min(100vw,calc(100vh * 16 / 9));aspect-ratio:16 / 9;overflow:hidden;}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--bg);}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;
+  background:linear-gradient(118deg,#fff 0%, var(--bg) 100%);}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1;}
+img,video,canvas,svg{max-width:100%;max-height:100%;}
+@page{size:1920px 1080px;margin:0;}   /* PDF export stays exactly 16:9 — without this the browser prints Letter/A4 portrait and the ratio breaks */
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .reveal,.pop{opacity:1!important;transform:none!important;}   /* entrance animations are gated on .slide.visible — without this every non-active slide prints with empty body */
+  .deck-viewport,.deck-frame{position:static;display:block;width:auto;overflow:visible;aspect-ratio:auto;}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;width:1920px;height:1080px;break-after:page;page-break-after:always;}
+  .slide:last-of-type{break-after:auto;page-break-after:auto;}   /* :last-child never matches — .deck-chrome/.progress follow the slides — and leaves a blank trailing PDF page */.deck-chrome,.edit-toggle,.edit-hotzone,.notes-panel,.notes-hint{display:none!important;}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important;}}
+
+/* ===== GLOBAL ===== */
+*{box-sizing:border-box;}
+.slide{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
+.pad{position:absolute;inset:0;padding:230px 104px 96px;display:flex;flex-direction:column;justify-content:center;gap:30px;}   /* clears the header chrome; vertically centers body so light slides don't jam at the top with an empty bottom. For a top-aligned layout use justify-content:flex-start inline. */
+.mono{font-family:var(--mono);}
+.lead{font-size:31px;line-height:1.55;color:var(--ink2);}.lead b{color:var(--ink);font-weight:600;}
+
+/* faint diagonal watermark (template signature) — drop one per content slide */
+.watermark{position:absolute;left:0;top:0;bottom:0;width:580px;pointer-events:none;
+  background:linear-gradient(118deg, rgba(49,83,143,.05), transparent 64%);clip-path:polygon(0 0,52% 0,15% 100%,0 100%);}
+
+/* ===== CONTENT HEADER (top-left) ===== */
+.shead{position:absolute;top:104px;left:104px;right:104px;}
+.shead .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:500;margin-bottom:12px;}
+.stitle{font-family:var(--sans);font-weight:700;font-size:56px;line-height:1.06;color:var(--ink);letter-spacing:-.01em;}
+.stitle .k{color:var(--red);}
+.ssub{font-size:27px;color:var(--ink2);margin-top:10px;}
+
+/* the BERT-style acronym lockup (B E R T letters accented) */
+.acro{font-family:var(--lat);font-weight:700;font-size:40px;color:var(--ink);}
+.acro b{color:var(--red);}
+
+/* ===== PERSISTENT CHROME (top rule + logo + page) ===== */
+.deck-chrome{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:1;transition:opacity .4s ease;}
+.deck-chrome.hide{opacity:0;}
+.chrome-top{position:absolute;top:62px;left:104px;right:104px;height:2px;background:#e3e3e6;}
+.chrome-top::before{content:"";position:absolute;left:0;top:-1px;width:430px;height:4px;background:var(--red);}
+.chrome-logo{position:absolute;top:74px;right:96px;width:150px;height:56px;background:var(--red);
+  -webkit-mask:url(assets/modulabs-logo-white.png) center/contain no-repeat;mask:url(assets/modulabs-logo-white.png) center/contain no-repeat;}
+.chrome-bot{position:absolute;bottom:46px;left:104px;right:104px;display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--mono);font-size:14px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;}
+.chrome-bot .ch{color:var(--red);}
+.progress{position:absolute;left:0;bottom:0;height:4px;background:var(--red);width:0;transition:width .45s var(--ease);z-index:6;}
+
+/* ===== COMPONENT LIBRARY ===== */
+.row{display:flex;}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:26px;}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.box{border:1.5px solid #ddd6d6;background:#fff;border-radius:10px;padding:18px 20px;font-size:22px;text-align:center;}
+.fill{background:var(--navy);color:#fff;border:none;}
+.arr{font-family:var(--mono);color:var(--red);font-size:26px;font-weight:700;}.arr.ink{color:var(--ink);}
+/* dash bullet list */
+.dash{list-style:none;margin:0;padding:0;}
+.dash li{position:relative;padding:17px 0 17px 42px;font-size:30px;line-height:1.4;border-bottom:1px solid var(--line);}
+.dash li:last-child{border-bottom:none;}.dash li::before{content:"—";position:absolute;left:0;color:var(--red);font-weight:700;}
+.dash li.strike{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--red);}
+.dash li small{display:block;font-size:21px;color:var(--muted);margin-top:5px;text-decoration:none;}
+/* numbered agenda */
+.agenda{list-style:none;margin:0;padding:0;}
+.agenda li{display:flex;gap:30px;align-items:baseline;padding:26px 0;border-bottom:1px solid var(--line);font-size:40px;}
+.agenda li .n{font-family:var(--mono);font-size:29px;color:var(--red);min-width:46px;font-weight:600;}
+.agenda li small{font-size:23px;color:var(--muted);margin-left:8px;}
+/* rounded "BERT-like" model box */
+.bert{border:2.5px solid var(--coral);border-radius:14px;background:#fff;box-shadow:0 8px 26px rgba(246,107,110,.14);
+  display:flex;align-items:center;justify-content:center;font-family:var(--lat);font-weight:800;color:var(--red);position:relative;}
+.bert .nx{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:13px;color:var(--muted);}
+/* token chips */
+.chip{font-family:var(--mono);font-size:16px;border:1.5px solid #e2d9d9;background:#fff;padding:9px 12px;border-radius:6px;}
+.chip.mask{border-color:var(--red);color:var(--red);background:var(--pink);}
+.chip.cls{background:var(--navy);color:#fff;border-color:var(--navy);}
+/* input/output diagram cells (Devlin-style) */
+.io-row{display:flex;gap:10px;justify-content:center;}
+.io-cell{height:48px;min-width:70px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;border-radius:7px;padding:0 9px;}
+.c-out{background:var(--red-soft);color:#fff;}              /* outputs */
+.c-c{background:var(--navy);color:#fff;}                    /* C (NSP) */
+.c-e{background:var(--pink);border:1.5px solid var(--pink-bd);color:#9c4a4a;}  /* embeddings */
+.c-tok{background:#fff;border:1.5px solid #e0d7d7;}          /* tokens */
+.io-bert{height:80px;border:2.5px solid var(--coral);border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(246,107,110,.16);
+  display:flex;align-items:center;justify-content:center;font-family:var(--lat);font-weight:800;font-size:34px;color:var(--red);letter-spacing:.04em;}
+.io-lab{font-family:var(--mono);font-size:14px;color:var(--red);letter-spacing:.1em;text-transform:uppercase;}
+.ring{outline:3px solid var(--red);outline-offset:3px;border-radius:9px;}
+/* stacks (encoder/decoder/base-large) */
+.stack{display:flex;flex-direction:column;gap:8px;}
+.stack .lab{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:3px;}
+.blk{border:1.5px solid #ddd6d6;border-radius:7px;height:42px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;background:#fff;}
+.blk.attn{background:var(--pink);border-color:var(--red-soft);}
+.blk.ff{background:#E8EEF8;border-color:#9DB4D8;}
+/* embedding sum table */
+.emb{display:grid;grid-template-columns:182px repeat(8,1fr);gap:7px;align-items:center;}
+.emb .rl{font-family:var(--mono);font-size:14px;color:var(--ink2);text-transform:uppercase;}.emb .rl.hot{color:var(--red);font-weight:700;}
+.emb .cell{height:46px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;border-radius:6px;}
+.emb .in{font-weight:700;font-size:16px;color:var(--ink);}
+.emb .tk{background:var(--pink);border:1.5px solid var(--pink-bd);}
+.emb .sg{background:var(--red-soft);color:#fff;}
+.emb .ps{background:#eceef3;border:1.5px solid #cfd3dc;}
+.emb .plus{font-family:var(--mono);color:var(--red);font-size:22px;text-align:center;}
+/* callout note (left coral bar, white card) */
+.note{border-left:6px solid var(--red);background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.05);border-radius:0 12px 12px 0;padding:24px 30px;font-size:27px;line-height:1.5;}
+.note b{color:var(--red);}
+/* speech bubble */
+.bubble{position:relative;background:var(--coral);color:#fff;border-radius:18px;padding:22px 30px;font-family:var(--lat);font-weight:700;font-size:30px;}
+.bubble::after{content:"";position:absolute;left:54px;bottom:-18px;border:14px solid transparent;border-top-color:var(--coral);border-bottom:0;}
+/* big stat */
+.stat .v{font-family:var(--lat);font-weight:800;font-size:96px;line-height:.9;color:var(--ink);}.stat .v .red{color:var(--red);}
+.stat .k{font-family:var(--mono);font-size:19px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:12px;}
+
+/* ===== REVEALS (re-trigger when slide becomes visible) ===== */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s var(--ease),transform .6s var(--ease);}
+.slide.visible .reveal{opacity:1;transform:none;}
+.pop{opacity:0;transform:scale(.94);transition:opacity .5s var(--ease),transform .5s var(--ease);}.slide.visible .pop{opacity:1;transform:none;}
+.slide.visible .d1{transition-delay:.05s}.slide.visible .d2{transition-delay:.13s}.slide.visible .d3{transition-delay:.21s}
+.slide.visible .d4{transition-delay:.29s}.slide.visible .d5{transition-delay:.37s}.slide.visible .d6{transition-delay:.45s}
+.slide.visible .d7{transition-delay:.53s}.slide.visible .d8{transition-delay:.61s}.slide.visible .d9{transition-delay:.69s}
+.new{animation:flash 1.1s var(--ease);}@keyframes flash{0%,60%{background:#fff6cc}100%{background:transparent}}
+
+/* ===== COVER / SECTION / CLOSING (coral full-bleed) ===== */
+.cover{background:var(--coral)!important;}
+.cover .logo-w{position:absolute;top:74px;right:90px;width:178px;height:70px;background:url(assets/modulabs-logo-white.png) center/contain no-repeat;}
+.cover h1.cv{position:absolute;left:96px;top:150px;margin:0;color:#fff;font-family:var(--sans);font-weight:900;font-size:118px;line-height:1.14;letter-spacing:-.01em;}
+.cover .cv-eng{position:absolute;left:100px;color:rgba(255,255,255,.92);font-family:var(--lat);font-weight:600;font-size:28px;}
+.cover .cv-pills{position:absolute;left:96px;bottom:150px;display:flex;gap:24px;}
+.cover .cv-pills span{border:2px solid #fff;color:#fff;border-radius:40px;padding:16px 40px;font-family:var(--sans);font-weight:700;font-size:25px;}
+/* decorative cluster (rounded squares + diamond w/ paper-plane + squiggle) */
+.cover .deco{position:absolute;right:120px;bottom:120px;width:440px;height:420px;}
+.cover .deco .sq{position:absolute;border-radius:34px;background:rgba(255,255,255,.16);}
+.cover .deco .sq1{width:200px;height:200px;right:150px;top:0;}.cover .deco .sq2{width:200px;height:200px;right:230px;top:170px;}
+.cover .deco .dia{position:absolute;width:215px;height:215px;right:0;bottom:30px;border-radius:36px;background:rgba(255,255,255,.16);transform:rotate(45deg);display:flex;align-items:center;justify-content:center;}
+.cover .deco .dia svg{transform:rotate(-45deg);}.cover .deco .sqg{position:absolute;left:40px;bottom:40px;}
+/* Contents/section style on coral: white title + right-aligned list */
+.cover .ctitle{position:absolute;left:96px;top:120px;color:#fff;font-family:var(--lat);font-weight:800;font-size:64px;}
+.cover .clist{position:absolute;right:120px;top:130px;width:760px;color:#fff;}
+.cover .clist .ci{display:flex;gap:26px;padding:19px 0;font-size:33px;}
+.cover .clist .ci b{min-width:160px;font-weight:700;}
+
+
+/* ===== deck-specific ===== */
+:root{--sp:#1E8A60;--sp-soft:#DDF2E8;--dev-soft:#E8EEF8;--po-ink:#D23C41;--stake:#8a8f9a;--stake-soft:#eceef3;}
+.slide{word-break:keep-all;overflow-wrap:break-word;}
+.fg{margin:0;background:#fff;border:1.5px solid #e6e1e1;border-radius:16px;padding:22px 24px 18px;display:flex;flex-direction:column;gap:12px;min-width:0;}
+.fg svg{display:block;width:100%;height:auto;}
+.fg figcaption{font-size:24px;line-height:1.45;color:var(--ink2);border-top:1px solid var(--line);padding-top:12px;}
+.fg svg text{font-family:var(--sans);fill:var(--ink);}
+.fg svg .b{font-weight:700;} .fg svg .m{fill:var(--ink2);} .fg svg .mono{font-family:var(--mono);font-variant-ligatures:none;}
+.fg svg .w{fill:#fff;} .fg svg .c-po{fill:var(--po-ink);} .fg svg .c-dev{fill:var(--navy);} .fg svg .c-sp{fill:var(--sp);} .fg svg .c-no{fill:var(--po-ink);}
+.fg svg .bx{fill:#fff;stroke:#cfcaca;stroke-width:2;}
+.fg svg .bx2{fill:#f3f3f5;stroke:#cfcaca;stroke-width:2;}
+.fg svg .ink{fill:var(--ink);stroke:none;}
+.fg svg .po{fill:var(--pink);stroke:var(--red);stroke-width:2.4;}
+.fg svg .dev{fill:var(--dev-soft);stroke:var(--navy);stroke-width:2.4;}
+.fg svg .sp{fill:var(--sp-soft);stroke:var(--sp);stroke-width:2.4;}
+.fg svg .stake{fill:var(--stake-soft);stroke:var(--stake);stroke-width:2.2;}
+.fg svg .no{fill:#fff;stroke:var(--red);stroke-width:2.6;stroke-dasharray:10 7;}
+.fg svg .dash{stroke-dasharray:9 7;}
+.fg svg .fade{opacity:.45;}
+.fg svg .sp-loop{fill:none;stroke:var(--sp);stroke-width:3;stroke-dasharray:12 9;}
+.fg svg .ln{stroke:var(--ink2);stroke-width:2.6;fill:none;}
+.fg svg .ln-d{stroke:#a9adb8;stroke-width:2;fill:none;stroke-dasharray:6 7;}
+.fg svg .ln-po{stroke:var(--red);stroke-width:3.2;fill:none;}
+.fg svg .ln-dev{stroke:var(--navy);stroke-width:3.2;fill:none;}
+.fg svg .ln-sp{stroke:var(--sp);stroke-width:3.2;fill:none;}
+.fg svg .ln-no{stroke:var(--red);stroke-width:3;fill:none;stroke-dasharray:10 7;}
+.fg svg .dot{fill:var(--sp);}
+.dash li{text-wrap:balance;}
+.dash li small{font-size:23px;color:var(--ink2);}
+/* fill-in templates */
+.slots2{display:grid;grid-template-columns:1fr 1fr;gap:30px 56px;background:#fff;border:1.5px solid #e6e1e1;border-radius:16px;padding:34px 40px;}
+.slots2 .col{display:flex;flex-direction:column;gap:26px;}
+.srow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;}
+.sl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+.sl small{font-size:22px;color:var(--ink2);}
+.sl b{font-size:30px;align-self:flex-start;font-weight:700;background:var(--pink);padding:6px 16px;border-radius:8px;}
+.srow .pt{font-size:30px;font-weight:700;}
+.before{display:flex;align-items:center;gap:22px;font-size:28px;}
+.before .plain{background:#fff;border:1.5px solid #ddd6d6;border-radius:10px;padding:10px 22px;}
+.before .arr{color:var(--ink2);font-weight:700;font-family:var(--sans);font-size:28px;letter-spacing:0;}
+/* roadmap */
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;}
+.q{background:#fff;border:1.5px solid #e2dddd;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;}
+.q h3{margin:0;font-family:var(--mono);font-size:34px;text-align:center;background:#f1eeee;border-radius:8px;padding:4px 0;}
+.q.now{border:3px dashed var(--ink);}
+.q.now h3{background:var(--ink);color:#fff;}
+.q div{font-size:25px;line-height:1.42;background:var(--bg);border-radius:10px;padding:12px 16px;}
+/* cards */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;}
+.cards2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;}
+.cd{background:#fff;border:1.5px solid #e2dddd;border-radius:14px;padding:22px 26px;display:flex;flex-direction:column;gap:10px;}
+.cd h3{margin:0;font-size:29px;font-weight:700;line-height:1.35;}
+.cd p{margin:0;font-size:23px;line-height:1.5;color:var(--ink2);text-wrap:pretty;}
+.cd.big{padding:34px 40px;gap:16px;}
+.cd.big h3{font-size:40px;}
+.cd.big p{font-size:28px;color:var(--ink);}
+.cd.po{border:3px solid var(--red);} .cd.dev{border:3px solid var(--navy);}
+.tag{align-self:flex-start;font-size:22px;font-weight:700;padding:3px 14px;border-radius:30px;}
+.tag.po{background:var(--pink);color:var(--po-ink);} .tag.dev{background:var(--dev-soft);color:var(--navy);}
+.tag.sp{background:var(--sp-soft);color:var(--sp);} .tag.stake{background:var(--stake-soft);color:var(--ink2);}
+.tag.sm,.tag.n{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);}
+.lg{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:23px;color:var(--ink2);}
+.lg span{display:inline-flex;align-items:center;gap:10px;}
+.lg i{width:24px;height:24px;border-radius:6px;border:2.4px solid;flex:none;}
+.lg i.po{background:var(--pink);border-color:var(--red);} .lg i.dev{background:var(--dev-soft);border-color:var(--navy);}
+.lg i.sp{background:var(--sp-soft);border-color:var(--sp);} .lg i.stake{background:var(--stake-soft);border-color:var(--stake);}
+.lg i.no{background:#fff;border-color:var(--red);border-style:dashed;} .lg i.ink{background:var(--ink);border-color:var(--ink);}
+.c-po{color:var(--po-ink);} .c-dev{color:var(--navy);}
+.note.sp{border-left-color:var(--sp);} .note.sp b{color:var(--sp);}
+/* summary table */
+.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:23px;}
+.sum th,.sum td{text-align:left;padding:9px 18px;border-bottom:1px solid var(--line);line-height:1.3;}
+.sum th{background:#f1eeee;font-size:22px;color:var(--ink2);font-weight:500;}
+.sum tr:last-child td{border-bottom:none;}
+.sum td:first-child{font-weight:700;white-space:nowrap;}
+.sum td.n{font-size:22px;color:var(--ink2);white-space:nowrap;}
+.sum .tag{font-size:22px;padding:1px 12px;}
+.cover .cv-sub{position:absolute;left:100px;color:#fff;font-family:var(--sans);font-weight:500;font-size:34px;line-height:1.5;}
+
+/* ===== EDIT MODE + PRESENTER NOTES (optional; keep) ===== */
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer;}
+.edit-toggle{position:fixed;top:18px;left:18px;width:46px;height:46px;border-radius:50%;border:none;background:var(--ink);color:#fff;font-size:20px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;z-index:10001;}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto;}.edit-toggle.active{background:var(--red);}
+.editing [contenteditable]:hover{outline:2px dashed var(--red);outline-offset:3px;}.editing [contenteditable]:focus{outline:2px solid var(--red);outline-offset:3px;}
+.edit-banner{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-family:var(--mono);font-size:13px;padding:9px 18px;border-radius:30px;z-index:10001;opacity:0;transition:opacity .3s;}.edit-banner.show{opacity:1;}
+.notes-panel{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:rgba(24,21,18,.97);color:#f3f0ea;padding:24px 48px 30px;transform:translateY(101%);transition:transform .35s var(--ease);z-index:9000;}
+.notes-panel.show{transform:none;box-shadow:0 -12px 44px rgba(0,0,0,.35);}   /* shadow only while open — on the closed, off-screen panel it bleeds a dark band across the bottom of every slide */
+.notes-panel .nt-head{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--red-soft);margin-bottom:12px;}
+.notes-panel .nt-body{font-size:23px;line-height:1.7;max-width:1500px;white-space:pre-line;}   /* NOTES paragraphs split with \n\n */
+.notes-hint{position:fixed;right:16px;bottom:14px;font-family:var(--mono);font-size:12px;color:var(--muted);z-index:8000;opacity:.55;}
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+  <div class="deck-frame" id="deckFrame">
+  <main class="deck-stage" id="deckStage">
+
+  <svg data-sprite width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path fill="#5b5b62" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-po" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path fill="#F7585C" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-dev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path fill="#31538F" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-sp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path fill="#1E8A60" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path fill="#F7585C" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs></svg>
+
+  <section class="slide cover active">
+    <div class="logo-w"></div>
+    <h1 class="cv reveal d1">스크럼<br>한 바퀴</h1>
+    <div class="cv-sub reveal d2" style="top:466px;">비전에서 스프린트까지,<br>긴 계획을 쪼개고 짧게 반복하는 방법</div>
+    <div class="cv-pills reveal d3"><span>Scrum</span><span>스프린트</span><span>백로그</span></div>
+    <div class="deco reveal d2">
+      <div class="sq sq1"></div><div class="sq sq2"></div>
+      <div class="dia"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></div>
+      <svg class="sqg" width="150" height="90" viewBox="0 0 150 90" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"><path d="M8 70 C40 30 60 95 95 55 C115 32 130 50 142 38"/></svg>
+    </div>
+  </section>
+
+  <section class="slide cover">
+    <div class="logo-w"></div>
+    <div class="ctitle">Contents</div>
+    <div class="clist">
+      <div class="ci reveal d1"><b>Chapter 01</b><span>큰 그림</span></div>
+      <div class="ci reveal d2"><b>Chapter 02</b><span>계획 세우기 · 1~3단계</span></div>
+      <div class="ci reveal d3"><b>Chapter 03</b><span>일정 잡기 · 4~5단계</span></div>
+      <div class="ci reveal d4"><b>Chapter 04</b><span>스프린트 · 6~7단계</span></div>
+    </div>
+    <div class="deco reveal d2">
+      <div class="sq sq1"></div><div class="sq sq2"></div>
+      <div class="dia"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></div>
+      <svg style="display:none" class="sqg" width="150" height="90" viewBox="0 0 150 90" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"><path d="M8 70 C40 30 60 95 95 55 C115 32 130 50 142 38"/></svg>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="01 · 큰 그림">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">01 · 큰 그림</div><div class="stitle">긴 계획을 점점 <span class="k">짧은 단위로</span> 쪼개요</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 540" role="img" aria-label="비전 3~5년에서 첫 1년이 로드맵, 로드맵의 1분기가 3개월짜리 프로덕트 백로그, 그 3개월이 2주 스프린트 여러 개, 스프린트 하나가 평일 10일로 쪼개지는 그림"><text x="0" y="40" font-size="30" class="b">비전</text><text x="0" y="79" font-size="24" class="m">3~5년</text><text x="0" y="190" font-size="30" class="b">로드맵</text><text x="0" y="229" font-size="24" class="m">1년 · 분기별</text><text x="0" y="340" font-size="30" class="b">프로덕트 백로그</text><text x="0" y="379" font-size="24" class="m">3개월 할 일</text><text x="0" y="490" font-size="30" class="b">스프린트</text><text x="0" y="529" font-size="24" class="m">보통 2주</text><rect class="ink" x="323.0" y="10" width="262.0" height="70" rx="8"/><text x="454.0" y="54.1" font-size="26" class="w b" text-anchor="middle">1년째</text><rect class="bx" x="591.0" y="10" width="262.0" height="70" rx="8"/><text x="722.0" y="54.1" font-size="26" text-anchor="middle">2년째</text><rect class="bx" x="859.0" y="10" width="262.0" height="70" rx="8"/><text x="990.0" y="54.1" font-size="26" text-anchor="middle">3년째</text><rect class="bx dash fade" x="1127.0" y="10" width="262.0" height="70" rx="8"/><text x="1258.0" y="54.1" font-size="26" class="m" text-anchor="middle">4년째</text><rect class="bx dash fade" x="1395.0" y="10" width="262.0" height="70" rx="8"/><text x="1526.0" y="54.1" font-size="26" class="m" text-anchor="middle">5년째</text><rect class="ink" x="323.0" y="160" width="329.0" height="70" rx="8"/><text x="487.5" y="205.5" font-size="30" class="w b mono" text-anchor="middle">Q1</text><rect class="bx" x="658.0" y="160" width="329.0" height="70" rx="8"/><text x="822.5" y="205.5" font-size="30" class="mono" text-anchor="middle">Q2</text><rect class="bx" x="993.0" y="160" width="329.0" height="70" rx="8"/><text x="1157.5" y="205.5" font-size="30" class="mono" text-anchor="middle">Q3</text><rect class="bx" x="1328.0" y="160" width="329.0" height="70" rx="8"/><text x="1492.5" y="205.5" font-size="30" class="mono" text-anchor="middle">Q4</text><rect class="ink" x="323.0" y="310" width="194.0" height="70" rx="8"/><text x="420.0" y="354.1" font-size="26" class="w b" text-anchor="middle">스프린트 1</text><rect class="sp" x="523.0" y="310" width="194.0" height="70" rx="8"/><text x="620.0" y="354.1" font-size="26" text-anchor="middle">스프린트 2</text><rect class="sp" x="723.0" y="310" width="194.0" height="70" rx="8"/><text x="820.0" y="354.1" font-size="26" text-anchor="middle">스프린트 3</text><rect class="sp" x="923.0" y="310" width="194.0" height="70" rx="8"/><text x="1020.0" y="354.1" font-size="26" text-anchor="middle">스프린트 4</text><rect class="sp" x="1123.0" y="310" width="194.0" height="70" rx="8"/><text x="1220.0" y="354.1" font-size="26" text-anchor="middle">스프린트 5</text><rect class="sp" x="1323.0" y="310" width="194.0" height="70" rx="8"/><text x="1420.0" y="354.1" font-size="26" text-anchor="middle">스프린트 6</text><rect class="bx dash fade" x="1523" y="310" width="134" height="70" rx="8"/><text x="1590.0" y="354.0" font-size="26" class="m" text-anchor="middle">…</text><rect class="sp" x="323.0" y="460" width="128.0" height="70" rx="8"/><text x="387.0" y="503.4" font-size="24" class="mono" text-anchor="middle">1일</text><rect class="sp" x="457.0" y="460" width="128.0" height="70" rx="8"/><text x="521.0" y="503.4" font-size="24" class="mono" text-anchor="middle">2일</text><rect class="sp" x="591.0" y="460" width="128.0" height="70" rx="8"/><text x="655.0" y="503.4" font-size="24" class="mono" text-anchor="middle">3일</text><rect class="sp" x="725.0" y="460" width="128.0" height="70" rx="8"/><text x="789.0" y="503.4" font-size="24" class="mono" text-anchor="middle">4일</text><rect class="sp" x="859.0" y="460" width="128.0" height="70" rx="8"/><text x="923.0" y="503.4" font-size="24" class="mono" text-anchor="middle">5일</text><rect class="sp" x="993.0" y="460" width="128.0" height="70" rx="8"/><text x="1057.0" y="503.4" font-size="24" class="mono" text-anchor="middle">6일</text><rect class="sp" x="1127.0" y="460" width="128.0" height="70" rx="8"/><text x="1191.0" y="503.4" font-size="24" class="mono" text-anchor="middle">7일</text><rect class="sp" x="1261.0" y="460" width="128.0" height="70" rx="8"/><text x="1325.0" y="503.4" font-size="24" class="mono" text-anchor="middle">8일</text><rect class="sp" x="1395.0" y="460" width="128.0" height="70" rx="8"/><text x="1459.0" y="503.4" font-size="24" class="mono" text-anchor="middle">9일</text><rect class="sp" x="1529.0" y="460" width="128.0" height="70" rx="8"/><text x="1593.0" y="503.4" font-size="24" class="mono" text-anchor="middle">10일</text><path class="ln-d" d="M323,80 L323,160"/><path class="ln-d" d="M585.0,80 L1657,160"/><path class="ln-d" d="M323,230 L323,310"/><path class="ln-d" d="M652.0,230 L1657,310"/><path class="ln-d" d="M323,380 L323,460"/><path class="ln-d" d="M517.0,380 L1657,460"/></svg><figcaption>검게 칠한 칸이 다음 줄에서 쪼개지고, 흐린 점선 칸은 기간에 따라 없을 수도 있어요. 2주 스프린트는 평일 10일이에요.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="01 · 큰 그림">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">01 · 큰 그림</div><div class="stitle">계획을 세운 다음, <span class="k">스프린트를 반복</span>해요</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 640" role="img" aria-label="비전, 로드맵, 프로덕트 백로그, 릴리즈 플래닝을 거친 뒤 스프린트 플래닝, 스프린트 백로그, 스프린트 진행, 결과물, 스프린트 리뷰, 회고가 반복되는 흐름"><rect class="bx" x="0" y="0" width="361" height="100" rx="12"/><text x="180.5" y="42.0" font-size="30" class="b" text-anchor="middle">비전</text><text x="180.5" y="81.2" font-size="24" class="m" text-anchor="middle">3~5년 목표</text><path class="ln" d="M361,50 H429" marker-end="url(#ah)"/><rect class="bx" x="433" y="0" width="361" height="100" rx="12"/><text x="613.5" y="42.0" font-size="30" class="b" text-anchor="middle">로드맵</text><text x="613.5" y="81.2" font-size="24" class="m" text-anchor="middle">1년 · 분기별</text><path class="ln" d="M794,50 H862" marker-end="url(#ah)"/><rect class="bx" x="866" y="0" width="361" height="100" rx="12"/><text x="1046.5" y="42.0" font-size="30" class="b" text-anchor="middle">프로덕트 백로그</text><text x="1046.5" y="81.2" font-size="24" class="m" text-anchor="middle">3개월 할 일 목록</text><path class="ln" d="M1227,50 H1295" marker-end="url(#ah)"/><rect class="bx" x="1299" y="0" width="361" height="100" rx="12"/><text x="1479.5" y="42.0" font-size="30" class="b" text-anchor="middle">릴리즈 플래닝</text><text x="1479.5" y="81.2" font-size="24" class="m" text-anchor="middle">3개월 일정</text><rect class="sp-loop" x="2" y="196" width="1656" height="440" rx="30"/><text x="1626" y="240" font-size="28" class="b c-sp" text-anchor="end">스프린트 · 반복</text><path class="ln" d="M1515,100 V150 H240 V262" marker-end="url(#ah)"/><text x="880" y="138" font-size="24" class="m" text-anchor="middle">스프린트 시작</text><rect class="bx" x="40" y="266" width="400" height="110" rx="12"/><text x="240.0" y="313.0" font-size="30" class="b" text-anchor="middle">스프린트 플래닝</text><text x="240.0" y="352.2" font-size="24" class="m" text-anchor="middle">첫날 · 팀원 모두</text><rect class="bx" x="630" y="266" width="400" height="110" rx="12"/><text x="830.0" y="313.0" font-size="30" class="b" text-anchor="middle">스프린트 백로그</text><text x="830.0" y="352.2" font-size="24" class="m" text-anchor="middle">이번 스프린트 할 일</text><rect class="sp" x="1220" y="266" width="400" height="110" rx="12"/><text x="1420.0" y="313.0" font-size="30" class="b" text-anchor="middle">스프린트 진행</text><text x="1420.0" y="352.2" font-size="24" class="m" text-anchor="middle">매일 데일리 스크럼</text><rect class="bx" x="40" y="496" width="400" height="110" rx="12"/><text x="240.0" y="543.0" font-size="30" class="b" text-anchor="middle">회고</text><text x="240.0" y="582.2" font-size="24" class="m" text-anchor="middle">팀원끼리 일하는 방식</text><rect class="stake" x="630" y="496" width="400" height="110" rx="12"/><text x="830.0" y="543.0" font-size="30" class="b" text-anchor="middle">스프린트 리뷰</text><text x="830.0" y="582.2" font-size="24" class="m" text-anchor="middle">이해관계자와 결과 보기</text><rect class="bx" x="1220" y="496" width="400" height="110" rx="12"/><text x="1420.0" y="543.0" font-size="30" class="b" text-anchor="middle">결과물</text><text x="1420.0" y="582.2" font-size="24" class="m" text-anchor="middle">전에 없던 결과</text><path class="ln" d="M440,321 H626" marker-end="url(#ah)"/><path class="ln" d="M1030,321 H1216" marker-end="url(#ah)"/><path class="ln" d="M1420,376 V492" marker-end="url(#ah)"/><text x="1440" y="443" font-size="24" class="m">마지막 날</text><path class="ln" d="M1220,551 H1034" marker-end="url(#ah)"/><path class="ln" d="M630,551 H444" marker-end="url(#ah)"/><path class="ln-sp" d="M240,496 V380" marker-end="url(#ah-sp)"/><text x="262" y="443" font-size="24" class="b c-sp">다음 스프린트</text></svg><figcaption><div class="lg"><span style="font-weight:700;color:var(--ink)">이 덱의 색</span><span><i class="po"></i>프로덕트 오너</span><span><i class="dev"></i>개발팀</span><span><i class="sp"></i>스프린트</span><span><i class="stake"></i>이해관계자</span><span><i class="no"></i>하면 안 되는 것</span><span><i class="ink"></i>지금 보는 부분</span></div></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="02 · 계획 세우기 · 1단계 비전">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">02 · 계획 세우기 · 1단계 비전</div><div class="stitle">팀의 3~5년 목표를 <span class="k">한 문장</span>으로 적어요</div></div>
+    <div class="pad">
+      <div class="note reveal d1">비전을 세우는 방법 가운데 하나인 <b>엘리베이터 피치</b>예요. 엘리베이터를 타고 올라가는 짧은 시간에 소개할 수 있는 비전이라는 뜻이에요.</div>
+      <div class="slots2 reveal d2"><div class="col"><div class="sl"><small>① 업종 · 제품 · 프로젝트 카테고리</small><div class="srow"><b>스터디 관리 앱</b><span class="pt">에 해당하는</span></div></div><div class="sl"><small>② 업종 · 제품 · 프로젝트 이름</small><div class="srow"><b>완주클럽</b><span class="pt">은</span></div></div><div class="sl"><small>③ X라는 필요 혹은 X라는 문제</small><div class="srow"><b>혼자 공부하다 자꾸 중간에 멈추곤</b><span class="pt">하는</span></div></div><div class="sl"><small>④ 주요 고객</small><div class="srow"><b>퇴근 후 개발 공부를 하는 직장인</b><span class="pt">에게</span></div></div></div><div class="col"><div class="sl"><small>⑤ 대안적인 해결책이나 경쟁사</small><div class="srow"><b>오픈 채팅방 스터디</b><span class="pt">와 달리</span></div></div><div class="sl"><small>⑥ 차별성</small><div class="srow"><b>출석과 진도가 자동으로 쌓이는 스터디 방</b><span class="pt">을 갖고</span></div></div><div class="sl"><small>⑦ 핵심 가치</small><div class="srow"><b>끝까지 함께 완주하는 경험</b><span class="pt">을 제공합니다.</span></div></div></div></div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="02 · 계획 세우기 · 1단계 비전">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">02 · 계획 세우기 · 1단계 비전</div><div class="stitle">비전을 먼저 세우는 <span class="k">이유</span> 세 가지</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 424" role="img" aria-label="비전을 먼저 세워야 하는 이유 세 가지: 엉뚱한 방향으로 가지 않게, 내 일의 의미를 알게, 무엇부터 할지 정하게"><text x="0" y="38" font-size="30" class="b">① 엉뚱한 방향으로 가지 않게</text><rect class="bx2" x="0" y="66" width="520" height="70" rx="12"/><text x="260.0" y="110.8" font-size="28" text-anchor="middle">회사 비전 → 팀 비전</text><path class="ln" d="M150,136 V218" marker-end="url(#ah)"/><path class="ln-no" d="M420,136 V218" marker-end="url(#ah-no)"/><rect class="bx" x="0" y="222" width="300" height="70" rx="12"/><text x="150.0" y="266.8" font-size="28" class="b" text-anchor="middle">스터디 기능 만들기</text><rect class="no" x="330" y="222" width="190" height="70" rx="12"/><text x="425.0" y="266.8" font-size="28" text-anchor="middle">쇼핑몰</text><text x="498" y="196" font-size="32" class="b c-no" text-anchor="end">✕</text><text x="0" y="380" font-size="24" class="m">교육 회사라고 해서 마음대로</text><text x="0" y="414" font-size="24" class="m">쇼핑몰을 만들 수는 없어요</text><text x="570" y="38" font-size="30" class="b">② 내 일의 의미를 알게</text><rect class="ink" x="570" y="66" width="520" height="100" rx="12"/><text x="830" y="108" font-size="26" class="w" text-anchor="middle">팀 비전: 개발 공부를 시작한 사람이</text><text x="830" y="146" font-size="26" class="w" text-anchor="middle">끝까지 완주하도록 돕기</text><path class="ln" d="M830,220 V172" marker-end="url(#ah)"/><rect class="bx2" x="570" y="222" width="520" height="70" rx="12"/><text x="830.0" y="266.8" font-size="28" text-anchor="middle">출석 알림 문구 다듬기</text><text x="570" y="380" font-size="24" class="m">“이걸 왜 하지?” 싶은 일도</text><text x="570" y="414" font-size="24" class="m">비전에 비추면 의미가 보여요</text><text x="1140" y="38" font-size="30" class="b">③ 무엇부터 할지 정하게</text><rect class="ink" x="1140" y="66" width="520" height="70" rx="12"/><text x="1400.0" y="110.8" font-size="28" class="w b" text-anchor="middle">팀 비전</text><path class="ln" d="M1170,136 V290"/><rect class="bx2" x="1220" y="150" width="440" height="48" rx="8"/><text x="1440.0" y="182.75" font-size="25" text-anchor="middle">다크 모드</text><path class="ln" d="M1170,174 H1216" marker-end="url(#ah)"/><rect class="bx2" x="1220" y="208" width="440" height="48" rx="8"/><text x="1440.0" y="240.75" font-size="25" text-anchor="middle">스터디 찾기 검색</text><path class="ln" d="M1170,232 H1216" marker-end="url(#ah)"/><rect class="bx2" x="1220" y="266" width="440" height="48" rx="8"/><text x="1440.0" y="298.75" font-size="25" text-anchor="middle">AI 문제 추천</text><path class="ln" d="M1170,290 H1216" marker-end="url(#ah)"/><text x="1140" y="380" font-size="24" class="m">하고 싶은 일이 많을 때</text><text x="1140" y="414" font-size="24" class="m">비전으로 시작점을 골라요</text></svg></figure>
+      <div class="note reveal d2">비전은 한 번 세우면 못 바꾸는 것이 아니에요. 시장이나 상황이 바뀌면 언제든 <b>유연하게 다시 세워요.</b></div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="02 · 계획 세우기 · 2단계 로드맵">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">02 · 계획 세우기 · 2단계 로드맵</div><div class="stitle">1년 목표를 분기마다 <span class="k">굵직한 일 3개</span>로 적어요</div></div>
+    <div class="pad">
+      <div class="qgrid reveal d1"><div class="q now"><h3>Q1</h3><div>스터디 방 만들기·참여하기 출시하기</div><div>출석 체크와 주간 진도 기록 붙이기</div><div>베타 사용자 100명 모으기</div></div><div class="q"><h3>Q2</h3><div>카카오톡으로 모임 리마인더 보내기</div><div>스터디 회고 기능 만들기</div><div>유료 스터디 방 실험하기</div></div><div class="q"><h3>Q3</h3><div>기업 교육팀용 대시보드 만들기</div><div>멘토 매칭 시작하기</div><div>iOS·Android 앱 출시하기</div></div><div class="q"><h3>Q4</h3><div>완주 인증서 발급하기</div><div>스터디 모집 게시판 열기</div><div>일본어 베타 출시하기</div></div></div>
+      <div class="note reveal d2">점선으로 묶은 <b>Q1</b>, 즉 앞으로 3개월 동안 할 일이 다음 장의 프로덕트 백로그가 돼요.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="02 · 계획 세우기 · 2단계 프로덕트 백로그">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">02 · 계획 세우기 · 2단계 프로덕트 백로그</div><div class="stitle">3개월 할 일을 <span class="k">우선순위대로</span> 한 줄로 세워요</div></div>
+    <div class="pad">
+      <div class="grid2" style="grid-template-columns:1162px 1fr;gap:40px;align-items:center;">
+        <figure class="fg reveal d1"><svg viewBox="0 0 1110 584" role="img" aria-label="완주클럽 팀의 1분기 프로덕트 백로그. 위쪽 할 일은 자세하게, 아래쪽 할 일은 두루뭉술하게 적고, 프로덕트 오너가 팀원·고객·의사결정권자와 소통해서 관리하는 그림"><path class="ln" d="M14,560 V44" marker-end="url(#ah)"/><text x="40" y="30" font-size="24" class="m">우선순위 높음 · 자세히</text><rect class="bx" x="40" y="44" width="600" height="196" rx="12"/><text x="64" y="90" font-size="28" class="b">스터디 방 만들기·참여하기 출시하기</text><text x="84" y="136" font-size="25">└ 이메일로 가입하고 로그인하기</text><text x="84" y="176" font-size="25">└ 스터디 방 만들기 화면 만들기</text><text x="84" y="216" font-size="25">└ 초대 링크로 스터디 방에 참여하기</text><rect class="bx" x="40" y="256" width="600" height="64" rx="12"/><text x="64" y="297" font-size="26">출석 체크와 주간 진도 기록하기</text><rect class="bx" x="40" y="334" width="600" height="64" rx="12"/><text x="64" y="375" font-size="26">베타 신청 랜딩 페이지 만들기</text><rect class="bx dash fade" x="40" y="412" width="600" height="54" rx="12"/><text x="64" y="448" font-size="24" class="m">나중에 하거나 안 할 수도 있는 일</text><rect class="bx dash fade" x="40" y="478" width="600" height="54" rx="12"/><text x="64" y="512" font-size="24" class="m">…</text><text x="40" y="572" font-size="24" class="m">우선순위 낮음 · 두루뭉술해도 돼요</text><text x="900" y="30" font-size="24" class="m" text-anchor="middle">소통하는 사람들</text><rect class="dev" x="700" y="50" width="100" height="60" rx="10"/><text x="750.0" y="88.75" font-size="25" text-anchor="middle">팀원</text><rect class="stake" x="815" y="50" width="100" height="60" rx="10"/><text x="865.0" y="88.75" font-size="25" text-anchor="middle">고객</text><rect class="stake" x="930" y="50" width="175" height="60" rx="10"/><text x="1017.5" y="88.75" font-size="25" text-anchor="middle">의사결정권자</text><path class="ln" d="M750,110 L850,246"/><path class="ln" d="M865,110 L893,246"/><path class="ln" d="M1017,110 L945,246"/><rect class="po" x="740" y="250" width="320" height="80" rx="40"/><text x="900" y="300" font-size="30" class="b c-po" text-anchor="middle">프로덕트 오너</text><path class="ln-po" d="M662,44 V532"/><path class="ln-po" d="M740,290 H668" marker-end="url(#ah-po)"/><text x="900" y="378" font-size="25" class="b c-po" text-anchor="middle">넣고, 순서를 정하고,</text><text x="900" y="414" font-size="25" class="b c-po" text-anchor="middle">다시 자세히 써요</text><text x="900" y="478" font-size="24" class="m" text-anchor="middle">혼자 정하지 않고</text><text x="900" y="512" font-size="24" class="m" text-anchor="middle">소통한 결과를 반영해요</text></svg></figure>
+        <ul class="dash reveal d2">
+          <li>우선순위대로 한 줄<small>당장 하거나 중요한 일은 위에, 나중에 해도 되는 일은 아래에 둬요</small></li>
+          <li>위는 자세히, 아래는 대강<small>위쪽은 바로 시작할 수 있게 자세히 쓰고, 아래쪽은 두루뭉술해도 괜찮아요</small></li>
+          <li>주인은 프로덕트 오너<small>업무 시간 대부분을 이 목록 관리에 써요. 결정은 프로덕트 오너가 하지만 혼자 정하지는 않아요</small></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="02 · 계획 세우기 · 3단계 유저 스토리">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">02 · 계획 세우기 · 3단계 유저 스토리</div><div class="stitle">할 일을 <span class="k">누가, 왜, 무엇을</span> 원하는지로 바꿔 적어요</div></div>
+    <div class="pad" style="gap:26px;">
+      <div class="before reveal d1"><span class="plain">출석 체크 기능 만들기</span><span class="arr">→ 유저 스토리로 바꾸면</span></div>
+      <div class="slots2 reveal d1" style="grid-template-columns:1fr;padding:28px 40px;"><div class="col" style="gap:20px;"><div class="sl"><small>고객 / 사용자 (누가)</small><div class="srow"><b>퇴근 후 공부하는 직장인 스터디원</b><span class="pt">은</span></div></div><div class="sl"><small>목적 / 목표 (왜)</small><div class="srow"><b>바쁜 주에도 스터디 모임에서 빠지지 않기</b><span class="pt">위해서</span></div></div><div class="sl"><small>필요 / 욕구 (무엇을)</small><div class="srow"><b>모임 30분 전에 출석 알림을 받기</b><span class="pt">를 원한다.</span></div></div></div></div>
+      <div class="cards3 reveal d2">
+        <div class="cd"><h3>① 고객 관점이 따라와요</h3><p>할 일 자체가 고객 입장에서 쓰여 있어서, 일하는 내내 고객의 눈으로 생각해요.</p></div>
+        <div class="cd"><h3>② 더 나은 방식을 찾아요</h3><p>출석 버튼만 만들려다가, 고객이 바쁜 직장인이라는 점을 떠올리고 모임 전 알림을 더해요.</p></div>
+        <div class="cd"><h3>③ 기획안 대신 소통해요</h3><p>애자일은 문서보다 소통을 중시해요. 유저 스토리를 적고 결과물을 보여 주는 편이 더 빨라요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="03 · 일정 잡기 · 4단계 플래닝 포커">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">03 · 일정 잡기 · 4단계 플래닝 포커</div><div class="stitle">할 일마다 <span class="k">며칠 걸릴지</span> 카드로 추정해요</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 500" role="img" aria-label="플래닝 포커 카드 1/2, 1, 2, 3, 5, 8, 13. 주니어가 8, 시니어가 2를 내면 이유를 이야기하고 합의해요. 아래는 2일짜리와 3일짜리 일을 합친 만큼 새 일이 5일 걸릴 것이라고 추정하는 그림"><rect class="bx" x="367.0" y="0" width="110" height="120" rx="12"/><text x="422.0" y="76" font-size="38" class="b mono" text-anchor="middle">1/2</text><rect class="bx" x="503.0" y="0" width="110" height="120" rx="12"/><text x="558.0" y="76" font-size="46" class="b mono" text-anchor="middle">1</text><rect class="bx" x="639.0" y="0" width="110" height="120" rx="12"/><text x="694.0" y="76" font-size="46" class="b mono" text-anchor="middle">2</text><rect class="bx" x="775.0" y="0" width="110" height="120" rx="12"/><text x="830.0" y="76" font-size="46" class="b mono" text-anchor="middle">3</text><rect class="bx" x="911.0" y="0" width="110" height="120" rx="12"/><text x="966.0" y="76" font-size="46" class="b mono" text-anchor="middle">5</text><rect class="bx" x="1047.0" y="0" width="110" height="120" rx="12"/><text x="1102.0" y="76" font-size="46" class="b mono" text-anchor="middle">8</text><rect class="bx" x="1183.0" y="0" width="110" height="120" rx="12"/><text x="1238.0" y="76" font-size="46" class="b mono" text-anchor="middle">13</text><text x="1323.0" y="70" font-size="30" class="m">…</text><text x="830" y="166" font-size="24" class="m" text-anchor="middle">카드 숫자 = 작업 일수 · 1/2 = 반나절 · 3부터는 앞의 두 숫자를 더한 값(피보나치 수열)</text><text x="0" y="268" font-size="28" class="b">카드 내기</text><rect class="dev" x="200" y="206" width="100" height="110" rx="12"/><text x="250" y="276" font-size="44" class="b mono" text-anchor="middle">8</text><text x="250" y="346" font-size="24" class="m" text-anchor="middle">주니어</text><rect class="dev" x="330" y="206" width="100" height="110" rx="12"/><text x="380" y="276" font-size="44" class="b mono" text-anchor="middle">2</text><text x="380" y="346" font-size="24" class="m" text-anchor="middle">시니어</text><path class="ln" d="M450,261 H546" marker-end="url(#ah)"/><rect class="bx2" x="552" y="211" width="500" height="100" rx="12"/><text x="802.0" y="253.0" font-size="30" class="b" text-anchor="middle">왜 8일? 왜 2일?</text><text x="802.0" y="292.2" font-size="24" class="m" text-anchor="middle">걱정 · 경험 · 지식을 나눠요</text><path class="ln" d="M1052,261 H1148" marker-end="url(#ah)"/><rect class="bx" x="1154" y="211" width="300" height="100" rx="12"/><text x="1304.0" y="253.0" font-size="30" class="b" text-anchor="middle">합의</text><text x="1304.0" y="292.2" font-size="24" class="m" text-anchor="middle">다음 할 일로</text><path class="ln-d" d="M0,376 H1660"/><text x="0" y="470" font-size="28" class="b">상대 추정</text><text x="200" y="420" font-size="24" class="m">이미 해 본 일</text><rect class="bx2" x="200" y="434" width="110" height="60" rx="8"/><text x="255.0" y="473.1" font-size="26" class="mono" text-anchor="middle">2일</text><rect class="bx2" x="316" y="434" width="165" height="60" rx="8"/><text x="398.5" y="473.1" font-size="26" class="mono" text-anchor="middle">3일</text><text x="530" y="476" font-size="40" class="b" text-anchor="middle">≈</text><text x="580" y="420" font-size="24" class="m">새 할 일</text><rect class="ink" x="580" y="434" width="275" height="60" rx="8"/><text x="717.5" y="473.8" font-size="28" class="w b mono" text-anchor="middle">5일</text><text x="880" y="474" font-size="26" class="m">“그럼 5일쯤?”</text></svg><figcaption>정확히 며칠인지보다 다른 일과 비교해서 묻는 편이 답하기 쉬워요. 숫자가 건너뛰는 이유도 이렇게 상대적으로 추정하기 위해서예요.</figcaption></figure>
+      <div class="note reveal d2">플래닝 포커는 <b>데드라인이 아니에요.</b> 어디까지나 추정이고 절대적인 약속이 아니어서, 상황에 따라 언제든 바뀔 수 있어요.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="03 · 일정 잡기 · 5단계 릴리즈 플래닝">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">03 · 일정 잡기 · 5단계 릴리즈 플래닝</div><div class="stitle">추정한 할 일을 <span class="k">3개월의 스프린트</span>에 나눠 넣어요</div></div>
+    <div class="pad" style="gap:20px;">
+      <div class="cards3 reveal d1">
+        <div class="cd"><span class="tag n">첫째</span><h3>스프린트 기간 정하기</h3><p>보통 2주로 시작해요. 1주는 미팅이 너무 잦고, 3주&nbsp;이상은 피드백 주기가 길어요.</p></div>
+        <div class="cd"><span class="tag n">둘째</span><h3>스프린트마다 일할 날 세기</h3><p>공휴일과 미리 정해진 동료의 휴가를 빼고 세요.</p></div>
+        <div class="cd"><span class="tag n">셋째</span><h3>할 일을 스프린트에 넣기</h3><p>할 일마다 걸리는 시간을 이미 알아서 어렵지 않아요.</p></div>
+      </div>
+      <figure class="fg reveal d2"><svg viewBox="0 0 1660 420" role="img" aria-label="프로덕트 백로그의 유저 스토리 일곱 개(3, 3, 2, 2, 5, 1, 8일)를 스프린트 1에 3·3·2일, 스프린트 2에 2·5일, 스프린트 3에 1·8일로 나눠 넣는 그림"><rect class="bx2 dash" x="2" y="2" width="1656" height="196" rx="16"/><text x="30" y="46" font-size="28" class="b">프로덕트 백로그</text><text x="1630" y="46" font-size="24" class="m" text-anchor="end">숫자 = 플래닝 포커로 추정한 작업 일수</text><rect class="bx" x="30" y="70" width="200" height="56" rx="28"/><text x="130" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="130" y="172" font-size="30" class="b mono" text-anchor="middle">3일</text><rect class="bx" x="263" y="70" width="200" height="56" rx="28"/><text x="363" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="363" y="172" font-size="30" class="b mono" text-anchor="middle">3일</text><rect class="bx" x="496" y="70" width="200" height="56" rx="28"/><text x="596" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="596" y="172" font-size="30" class="b mono" text-anchor="middle">2일</text><rect class="bx" x="729" y="70" width="200" height="56" rx="28"/><text x="829" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="829" y="172" font-size="30" class="b mono" text-anchor="middle">2일</text><rect class="bx" x="962" y="70" width="200" height="56" rx="28"/><text x="1062" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="1062" y="172" font-size="30" class="b mono" text-anchor="middle">5일</text><rect class="bx" x="1195" y="70" width="200" height="56" rx="28"/><text x="1295" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="1295" y="172" font-size="30" class="b mono" text-anchor="middle">1일</text><rect class="bx" x="1428" y="70" width="200" height="56" rx="28"/><text x="1528" y="106" font-size="24" text-anchor="middle">유저 스토리</text><text x="1528" y="172" font-size="30" class="b mono" text-anchor="middle">8일</text><path class="ln-sp" d="M130,198 L120,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M363,198 L265,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M596,198 L410,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M829,198 L700,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M1062,198 L930,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M1295,198 L1270,282" marker-end="url(#ah-sp)"/><path class="ln-sp" d="M1528,198 L1460,282" marker-end="url(#ah-sp)"/><rect class="sp" x="30" y="286" width="470" height="72" rx="10"/><text x="265.0" y="332.5" font-size="30" class="b" text-anchor="middle">스프린트 1</text><rect class="sp" x="580" y="286" width="470" height="72" rx="10"/><text x="815.0" y="332.5" font-size="30" class="b" text-anchor="middle">스프린트 2</text><rect class="sp" x="1130" y="286" width="470" height="72" rx="10"/><text x="1365.0" y="332.5" font-size="30" class="b" text-anchor="middle">스프린트 3</text><text x="1656" y="334" font-size="30" class="m" text-anchor="end">…</text><text x="265" y="408" font-size="28" class="mono" text-anchor="middle">3+3+2 = 8일</text><text x="815" y="408" font-size="28" class="mono" text-anchor="middle">2+5 = 7일</text><text x="1365" y="408" font-size="28" class="mono" text-anchor="middle">1+8 = 9일</text></svg><figcaption>스프린트마다 일할 수 있는 날 안에 들어가도록 나눠요.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="03 · 일정 잡기 · 5단계 릴리즈 플래닝">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">03 · 일정 잡기 · 5단계 릴리즈 플래닝</div><div class="stitle">할 일은 <span class="k">한 스프린트 안에서</span> 시작하고 끝나요</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 270" role="img" aria-label="할 일 하나가 스프린트 1과 2에 걸치면 안 되고, 한 스프린트 안에서 시작하고 끝나야 한다는 그림"><text x="0" y="34" font-size="30" class="b c-no">✕ 두 스프린트에 걸침</text><rect class="sp" x="0" y="190" width="380" height="76" rx="12"/><text x="190.0" y="237.8" font-size="28" text-anchor="middle">스프린트 1</text><rect class="sp" x="400" y="190" width="380" height="76" rx="12"/><text x="590.0" y="237.8" font-size="28" text-anchor="middle">스프린트 2</text><rect class="no" x="230" y="72" width="320" height="68" rx="12"/><text x="390.0" y="115.8" font-size="28" text-anchor="middle">할 일</text><path class="ln-no" d="M230,140 V186"/><path class="ln-no" d="M550,140 V186"/><text x="880" y="34" font-size="30" class="b c-sp">○ 한 스프린트 안에서 시작하고 끝남</text><rect class="sp" x="880" y="190" width="780" height="76" rx="12"/><text x="1270.0" y="237.8" font-size="28" text-anchor="middle">스프린트 1</text><rect class="bx" x="1080" y="72" width="380" height="68" rx="12"/><text x="1270.0" y="115.8" font-size="28" text-anchor="middle">할 일</text><path class="ln-sp" d="M1080,140 V186"/><path class="ln-sp" d="M1460,140 V186"/></svg></figure>
+      <div class="note reveal d2">일반적인 회사의 주간 일정과 다른 점이에요. 시작한 일을 끝까지 마쳐야 <b>잘된 점과 안된 점을 확인</b>하고, 다음 스프린트를 더 잘할 수 있어요.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="04 · 스프린트 · 6단계 스프린트 개요">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">04 · 스프린트 · 6단계 스프린트 개요</div><div class="stitle">스프린트 하나는 <span class="k">이렇게</span> 구성돼요</div></div>
+    <div class="pad">
+      <figure class="fg reveal d1"><svg viewBox="0 0 1660 560" role="img" aria-label="2주 스프린트 일정표. 1일째 스프린트 플래닝, 2일째부터 9일째까지 매일 데일리 스크럼, 필요할 때만 프로덕트 백로그 다듬기, 10일째 스프린트 리뷰와 회고"><text x="655.0" y="30" font-size="24" class="m" text-anchor="middle">1주째</text><text x="1325.0" y="30" font-size="24" class="m" text-anchor="middle">2주째</text><path class="ln-d" d="M990,6 V560"/><text x="387.0" y="72" font-size="24" class="m mono" text-anchor="middle">1일</text><text x="521.0" y="72" font-size="24" class="m mono" text-anchor="middle">2일</text><text x="655.0" y="72" font-size="24" class="m mono" text-anchor="middle">3일</text><text x="789.0" y="72" font-size="24" class="m mono" text-anchor="middle">4일</text><text x="923.0" y="72" font-size="24" class="m mono" text-anchor="middle">5일</text><text x="1057.0" y="72" font-size="24" class="m mono" text-anchor="middle">6일</text><text x="1191.0" y="72" font-size="24" class="m mono" text-anchor="middle">7일</text><text x="1325.0" y="72" font-size="24" class="m mono" text-anchor="middle">8일</text><text x="1459.0" y="72" font-size="24" class="m mono" text-anchor="middle">9일</text><text x="1593.0" y="72" font-size="24" class="m mono" text-anchor="middle">10일</text><text x="0" y="143" font-size="28" class="b">스프린트 플래닝</text><text x="0" y="239" font-size="28" class="b">데일리 스크럼</text><text x="0" y="316" font-size="28" class="b">프로덕트 백로그</text><text x="0" y="358" font-size="28" class="b">다듬기</text><text x="0" y="431" font-size="28" class="b">스프린트 리뷰</text><text x="0" y="527" font-size="28" class="b">회고</text><rect class="sp" x="328" y="100" width="118" height="66" rx="8"/><text x="387.0" y="141.4" font-size="24" text-anchor="middle">첫날</text><rect class="sp" x="462" y="196" width="118" height="66" rx="8"/><text x="521.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="596" y="196" width="118" height="66" rx="8"/><text x="655.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="730" y="196" width="118" height="66" rx="8"/><text x="789.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="864" y="196" width="118" height="66" rx="8"/><text x="923.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="998" y="196" width="118" height="66" rx="8"/><text x="1057.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="1132" y="196" width="118" height="66" rx="8"/><text x="1191.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="1266" y="196" width="118" height="66" rx="8"/><text x="1325.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="sp" x="1400" y="196" width="118" height="66" rx="8"/><text x="1459.0" y="237.4" font-size="24" text-anchor="middle">15분</text><rect class="bx dash" x="462" y="292" width="1056" height="66" rx="33"/><text x="990" y="334" font-size="24" text-anchor="middle">필요할 때만 (매일 필수 아님)</text><rect class="stake" x="1534" y="388" width="118" height="66" rx="8"/><text x="1593.0" y="429.4" font-size="24" text-anchor="middle">마지막 날</text><rect class="sp" x="1534" y="484" width="118" height="66" rx="8"/><text x="1593.0" y="525.4" font-size="24" text-anchor="middle">마지막 날</text></svg><figcaption>2주 스프린트의 예예요. 기간이 1주든 4주든 구성은 같아요. 데일리 스크럼은 시작 다음 날부터 마지막 전날까지로 그렸어요.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="04 · 스프린트 · 6단계 스프린트 개요">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">04 · 스프린트 · 6단계 스프린트 개요</div><div class="stitle">자리마다 <span class="k">참여하는 사람</span>이 달라요</div></div>
+    <div class="pad">
+      <div class="cards3 reveal d1" style="grid-template-rows:1fr 1fr;">
+        <div class="cd"><span class="tag n">팀원 모두</span><h3>스프린트 플래닝</h3><p>프로덕트 오너가 이번 스프린트의 할 일을 알려 주면, 팀원들이 어떻게 진행할지 이야기해요.</p></div>
+        <div class="cd"><span class="tag n">팀원 모두</span><h3>데일리 스크럼</h3><p>15분을 넘지 않게 어제 한 일, 오늘 할 일, 지금 가진 고민을 이야기해요.</p></div>
+        <div class="cd"><span class="tag po">프로덕트 오너 + 팀원</span><h3>프로덕트 백로그 다듬기</h3><p>새 할 일을 넣고, 이미 들어간 할 일에 피드백하고, 플래닝 포커로 크기를 추정해요.</p></div>
+        <div class="cd"><span class="tag stake">팀 + 이해관계자 모두</span><h3>스프린트 리뷰</h3><p>완료한 일 그 자체를 이야기해요. 고객, 사용자, 회사의 의사결정권자도 참석해요.</p></div>
+        <div class="cd"><span class="tag n">팀원끼리만</span><h3>회고</h3><p>우리가 일하는 방식을 이야기해요. 서로 존중하고 배려하면서 솔직하게 말해요.</p></div>
+        <div class="cd"><span class="tag sm">스크럼 마스터</span><h3>이 모든 활동의 책임자</h3><p>팀이 스크럼 방식으로 일하도록, 이 활동들이 제대로 진행되게 이끌어요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="04 · 스프린트 · 7단계 스프린트 플래닝">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">04 · 스프린트 · 7단계 스프린트 플래닝</div><div class="stitle">스프린트 첫날, 할 일을 <span class="k">고르고 잘게 나눠요</span></div></div>
+    <div class="pad">
+      <div class="grid2" style="grid-template-columns:1120px 1fr;gap:40px;align-items:center;">
+        <figure class="fg reveal d1"><svg viewBox="0 0 1070 530" role="img" aria-label="프로덕트 백로그에서 유저 스토리 세 개를 스프린트 백로그로 옮기고, 각 스토리를 시간 단위로 추정한 세부 할 일로 나누는 그림. 첫 번째 스토리는 3h, 2h, 5h, 두 번째는 1h, 4h, 2h, 6h, 세 번째는 2h, 3h, 4h, 1h, 2h"><text x="115" y="30" font-size="26" class="b" text-anchor="middle">프로덕트 백로그</text><text x="445" y="30" font-size="26" class="b" text-anchor="middle">스프린트 백로그</text><text x="860" y="30" font-size="26" class="b" text-anchor="middle">세부 할 일 (Tasks)</text><rect class="po" x="0" y="60" width="230" height="80" rx="10"/><text x="115.0" y="109.1" font-size="26" text-anchor="middle">유저 스토리</text><rect class="dev" x="330" y="60" width="230" height="80" rx="10"/><text x="445.0" y="109.1" font-size="26" text-anchor="middle">유저 스토리</text><path class="ln-po" d="M232,100 H324" marker-end="url(#ah-po)"/><path class="ln-dev" d="M562,100 H644" marker-end="url(#ah-dev)"/><rect class="po" x="0" y="170" width="230" height="80" rx="10"/><text x="115.0" y="219.1" font-size="26" text-anchor="middle">유저 스토리</text><rect class="dev" x="330" y="170" width="230" height="80" rx="10"/><text x="445.0" y="219.1" font-size="26" text-anchor="middle">유저 스토리</text><path class="ln-po" d="M232,210 H324" marker-end="url(#ah-po)"/><path class="ln-dev" d="M562,210 H644" marker-end="url(#ah-dev)"/><rect class="po" x="0" y="280" width="230" height="80" rx="10"/><text x="115.0" y="329.1" font-size="26" text-anchor="middle">유저 스토리</text><rect class="dev" x="330" y="280" width="230" height="80" rx="10"/><text x="445.0" y="329.1" font-size="26" text-anchor="middle">유저 스토리</text><path class="ln-po" d="M232,320 H324" marker-end="url(#ah-po)"/><path class="ln-dev" d="M562,320 H644" marker-end="url(#ah-dev)"/><rect class="po fade" x="0" y="390" width="230" height="80" rx="10"/><text x="115.0" y="439.1" font-size="26" text-anchor="middle">유저 스토리</text><text x="250" y="438" font-size="24" class="m">이번에는 안 고른 일</text><text x="115" y="520" font-size="32" class="b" text-anchor="middle">⋮</text><rect class="bx" x="650" y="60" width="76" height="80" rx="8"/><text x="688.0" y="109.8" font-size="28" class="b mono" text-anchor="middle">3h</text><rect class="bx" x="734" y="60" width="76" height="80" rx="8"/><text x="772.0" y="109.8" font-size="28" class="b mono" text-anchor="middle">2h</text><rect class="bx" x="818" y="60" width="76" height="80" rx="8"/><text x="856.0" y="109.8" font-size="28" class="b mono" text-anchor="middle">5h</text><rect class="bx" x="650" y="170" width="76" height="80" rx="8"/><text x="688.0" y="219.8" font-size="28" class="b mono" text-anchor="middle">1h</text><rect class="bx" x="734" y="170" width="76" height="80" rx="8"/><text x="772.0" y="219.8" font-size="28" class="b mono" text-anchor="middle">4h</text><rect class="bx" x="818" y="170" width="76" height="80" rx="8"/><text x="856.0" y="219.8" font-size="28" class="b mono" text-anchor="middle">2h</text><rect class="bx" x="902" y="170" width="76" height="80" rx="8"/><text x="940.0" y="219.8" font-size="28" class="b mono" text-anchor="middle">6h</text><rect class="bx" x="650" y="280" width="76" height="80" rx="8"/><text x="688.0" y="329.8" font-size="28" class="b mono" text-anchor="middle">2h</text><rect class="bx" x="734" y="280" width="76" height="80" rx="8"/><text x="772.0" y="329.8" font-size="28" class="b mono" text-anchor="middle">3h</text><rect class="bx" x="818" y="280" width="76" height="80" rx="8"/><text x="856.0" y="329.8" font-size="28" class="b mono" text-anchor="middle">4h</text><rect class="bx" x="902" y="280" width="76" height="80" rx="8"/><text x="940.0" y="329.8" font-size="28" class="b mono" text-anchor="middle">1h</text><rect class="bx" x="986" y="280" width="76" height="80" rx="8"/><text x="1024.0" y="329.8" font-size="28" class="b mono" text-anchor="middle">2h</text></svg></figure>
+        <ul class="dash reveal d2">
+          <li>① <b class="c-po">프로덕트 오너</b>가<br>이번 스프린트에 할 일을 골라 알려 줘요</li>
+          <li>② <b class="c-dev">개발팀</b>이 더 작은 세부 할 일로 나눠요</li>
+          <li>③ <b class="c-dev">개발팀</b>이 세부 할 일마다 걸리는 시간을 시간 단위로 추정해요</li>
+          <li>④ 다 함께 스프린트 목표를 한 문장으로 적어요<small>프로덕트 오너, 스크럼 마스터, 개발팀이 함께 적고, 이것까지 적으면 플래닝이 끝나요</small></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="04 · 스프린트 · 7단계 스프린트 플래닝">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">04 · 스프린트 · 7단계 스프린트 플래닝</div><div class="stitle">두 백로그는 <span class="k">주인이 달라요</span></div></div>
+    <div class="pad">
+      <div class="cards2 reveal d1">
+        <div class="cd big po"><span class="tag po">주인: 프로덕트 오너</span><h3>프로덕트 백로그</h3><p>어떤 할 일을 넣을지, 우선순위를 어떻게 둘지 정해요.</p><p>이번 스프린트로 옮길 할 일도 골라요.</p></div>
+        <div class="cd big dev"><span class="tag dev">주인: 개발팀</span><h3>스프린트 백로그</h3><p>각 할 일을 어떻게 진행할지는 전적으로 개발팀이 정해요.</p><p>진행 중에 바꿀 수 있는 것도 개발팀뿐이고, 큰 일은 넣지 않고 작은 세부 할 일만 넣고 빼요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="04 · 스프린트 · 7단계 스프린트를 지키는 세 가지">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">04 · 스프린트 · 7단계 스프린트를 지키는 세 가지</div><div class="stitle">스프린트가 그냥 <span class="k">주간 일정</span>이 되지 않게 지켜요</div></div>
+    <div class="pad">
+      <div class="grid2" style="grid-template-columns:1fr 1052px;gap:40px;align-items:center;">
+        <ul class="dash reveal d1">
+          <li>모든 일은 스프린트 안에서 시작하고 끝나요<small>릴리즈 플래닝에서 본 규칙과 같아요</small></li>
+          <li>매 스프린트가 이전보다 나아져요<small>리뷰와 회고에서 나온 내용을 다음 스프린트에 반영해요</small></li>
+          <li>스프린트 중간에 새 일을 넣지 않아요<small>변화가 생기면 바로 다음 스프린트에 반영해요</small></li>
+        </ul>
+        <figure class="fg reveal d2"><svg viewBox="0 0 1000 362" role="img" aria-label="스프린트 1 도중에 들어온 새 요청은 스프린트 1에 넣지 않고 스프린트 2에 반영하며, 각 스프린트의 리뷰와 회고가 다음 스프린트를 낫게 만드는 그림"><rect class="sp" x="0" y="180" width="310" height="80" rx="10"/><text x="155.0" y="229.1" font-size="26" class="b" text-anchor="middle">스프린트 1 (진행 중)</text><rect class="sp" x="345" y="180" width="310" height="80" rx="10"/><text x="500.0" y="229.1" font-size="26" class="b" text-anchor="middle">스프린트 2</text><rect class="sp" x="690" y="180" width="310" height="80" rx="10"/><text x="845.0" y="229.1" font-size="26" class="b" text-anchor="middle">스프린트 3</text><rect class="bx2" x="70" y="14" width="220" height="64" rx="10"/><text x="180.0" y="55.8" font-size="28" text-anchor="middle">새 요청</text><path class="ln-no" d="M150,78 V174" marker-end="url(#ah-no)"/><text x="132" y="140" font-size="34" class="b c-no" text-anchor="end">✕</text><path class="ln-sp" d="M290,46 C420,46 440,80 440,174" marker-end="url(#ah-sp)"/><text x="462" y="112" font-size="25" class="b c-sp">바로 다음 스프린트에 반영</text><path class="ln" d="M250,262 C280,320 380,320 410,266" marker-end="url(#ah)"/><text x="330" y="350" font-size="24" class="m" text-anchor="middle">리뷰 · 회고</text><path class="ln" d="M595,262 C625,320 725,320 755,266" marker-end="url(#ah)"/><text x="675" y="350" font-size="24" class="m" text-anchor="middle">리뷰 · 회고</text></svg><figcaption>스프린트는 길어야 1달이라, 진행 중인 스프린트만 지켜도 충분히 빠르게 대응할 수 있어요.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-ct="정리">
+    <div class="watermark"></div>
+    <div class="shead"><div class="eyebrow">정리</div><div class="stitle">한눈에 보기</div></div>
+    <div class="pad" style="padding-top:214px;">
+      <table class="sum reveal d1"><tr><th>무엇</th><th>기간 · 때</th><th>누가</th><th>한 줄</th><th>단계</th></tr><tr><td>비전</td><td>3~5년</td><td>팀</td><td>방향, 일의 의미, 우선순위의 기준. 바뀌면 다시 세움</td><td class="n">1단계</td></tr><tr><td>로드맵</td><td>1년 · 분기별</td><td>팀</td><td>분기마다 굵직한 일 3개 정도</td><td class="n">2단계</td></tr><tr><td>프로덕트 백로그</td><td>3개월</td><td><span class="tag po">프로덕트 오너</span></td><td>우선순위대로 한 줄, 위는 자세히</td><td class="n">2단계</td></tr><tr><td>유저 스토리</td><td>할 일마다</td><td>팀</td><td>누가, 왜, 무엇을 원하는지로 적기</td><td class="n">3단계</td></tr><tr><td>플래닝 포커</td><td>할 일마다</td><td>팀 전체</td><td>작업 일수를 상대적으로 추정. 약속이 아님</td><td class="n">4단계</td></tr><tr><td>릴리즈 플래닝</td><td>3개월 일정</td><td>팀</td><td>기간 정하기, 일할 날 세기, 스프린트에 넣기</td><td class="n">5단계</td></tr><tr><td>스프린트</td><td>1주~1달 · 보통 2주</td><td>팀</td><td>집중해서 일하는 기간. 반복함</td><td class="n">6단계</td></tr><tr><td>스프린트 플래닝</td><td>첫날</td><td>팀원 모두</td><td>할 일 고르기, 나누기, 시간 추정, 목표 한 문장</td><td class="n">7단계</td></tr><tr><td>스프린트 백로그</td><td>이번 스프린트</td><td><span class="tag dev">개발팀</span></td><td>작은 세부 할 일은 진행 중에도 넣고 뺌</td><td class="n">7단계</td></tr><tr><td>데일리 스크럼</td><td>매일 15분</td><td>팀원 모두</td><td>어제 한 일, 오늘 할 일, 고민</td><td class="n">6단계</td></tr><tr><td>스프린트 리뷰</td><td>마지막 날</td><td><span class="tag stake">팀 + 이해관계자</span></td><td>완료한 일 자체를 봄</td><td class="n">6단계</td></tr><tr><td>회고</td><td>마지막 날</td><td>팀원끼리만</td><td>일하는 방식을 돌아봄</td><td class="n">6단계</td></tr></table>
+    </div>
+  </section>
+
+  <section class="slide cover" data-closing>
+    <div class="logo-w"></div>
+    <h1 class="cv reveal d1" style="top:280px;">감사합니다</h1>
+    <div class="cv-eng reveal d2" style="top:520px;max-width:1150px;line-height:1.65;font-family:var(--sans);font-size:32px;">팀이 스크럼을 하지 않아도,<br>오늘 할 일에 우선순위부터 매겨 보세요.</div>
+    <div class="cv-pills reveal d3"><span>참고 · 유튜브 「일하는 우리(working us,)」 스크럼 영상</span></div>
+    <div class="deco reveal d2">
+      <div class="sq sq1"></div><div class="sq sq2"></div>
+      <div class="dia"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></div>
+      <svg class="sqg" width="150" height="90" viewBox="0 0 150 90" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"><path d="M8 70 C40 30 60 95 95 55 C115 32 130 50 142 38"/></svg>
+    </div>
+  </section>
+
+  <!-- chrome lives INSIDE the stage so the red rule + logo + page counter scale with the slides (authored in 1920×1080 coords) -->
+  <div class="deck-chrome hide" id="chrome">
+    <div class="chrome-top"></div><div class="chrome-logo"></div>
+    <div class="chrome-bot"><span class="ch" id="cChap">01</span><span><b id="cPage">01</b> / <span id="cTotal">4</span> · 스크럼 한 바퀴</span></div>
+  </div>
+  <div class="progress" id="progress"></div>
+  </main>
+  </div>
+</div>
+
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="편집 모드 (E)">✏️</button>
+<div class="edit-banner" id="editBanner">편집 모드 · 텍스트 클릭 후 수정 · Ctrl+S 저장</div>
+<div class="notes-panel" id="notesPanel"><div class="nt-head" id="ntHead"></div><div class="nt-body" id="ntBody"></div></div>
+<div class="notes-hint">N · 발표자 노트 · P · 발표자 창</div>
+
+<script>
+/* ===== controller: keyboard / wheel / touch nav + chrome + progress ===== */
+class Deck{
+  constructor(){this.slides=[...document.querySelectorAll('.slide')];this.i=0;
+    this.stage=document.getElementById('deckStage');this.frame=document.getElementById('deckFrame');this.chrome=document.getElementById('chrome');
+    const rescale=()=>this.scale();this.scale();
+    addEventListener('resize',rescale);addEventListener('orientationchange',rescale);addEventListener('load',rescale);
+    if(window.visualViewport)visualViewport.addEventListener('resize',rescale);
+    this.keys();this.wheel();this.touch();
+    document.getElementById('cTotal').textContent=this.slides.length;this.show(0);}
+  /* 16:9 only: CSS sizes .deck-frame as the biggest 16:9 box in the window; just scale the 1920px stage to fill it. No reflow, no aspect-ratio math. */
+  scale(){const w=this.frame.clientWidth;if(w)this.stage.style.transform='scale('+(w/1920)+')';}
+  show(n){this.i=Math.max(0,Math.min(n,this.slides.length-1));
+    this.slides.forEach((s,k)=>{const on=k===this.i;s.classList.toggle('active',on);s.classList.toggle('visible',on);});
+    const s=this.slides[this.i],hasCh=s.hasAttribute('data-ct');this.chrome.classList.toggle('hide',!hasCh);
+    if(hasCh){document.getElementById('cPage').textContent=String(this.i+1).padStart(2,'0');document.getElementById('cChap').textContent=s.getAttribute('data-ct')||'';}
+    document.getElementById('progress').style.width=((this.i+1)/this.slides.length*100)+'%';
+    if(window.updateNotes)window.updateNotes(this.i);}
+  next(){this.show(this.i+1);}prev(){this.show(this.i-1);}
+  keys(){addEventListener('keydown',e=>{if(document.body.classList.contains('editing')&&e.key!=='Escape')return;
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();this.next();}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.prev();}
+    else if(e.key==='Home')this.show(0);else if(e.key==='End')this.show(this.slides.length-1);});}
+  /* a wheel over the open notes panel scrolls the panel; it must not flip slides */
+  wheel(){let t=0;addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#notesPanel'))return;const n=Date.now();if(n-t<700||Math.abs(e.deltaY)<24)return;t=n;e.deltaY>0?this.next():this.prev();},{passive:true});}
+  touch(){let x=0,y=0;addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;},{passive:true});
+    addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))dx<0?this.next():this.prev();},{passive:true});}
+}
+const deck=new Deck();
+
+/* ===== inline editing (E) + autosave ===== */
+const SEL='h1,h2,p,.lead,.note,.dash li,.agenda li,.box,.chip,.stitle,.ssub,.bubble,.eyebrow,.acro,.cv,.cv-eng,.ci,.io-cell,.k,.stat';
+const editor={isActive:false,
+  toggle(){this.isActive=!this.isActive;document.body.classList.toggle('editing',this.isActive);
+    document.getElementById('editToggle').classList.toggle('active',this.isActive);document.getElementById('editBanner').classList.toggle('show',this.isActive);
+    document.querySelectorAll(SEL).forEach(el=>el.setAttribute('contenteditable',this.isActive));if(!this.isActive)this.save();},
+  save(){const d={};document.querySelectorAll('.slide').forEach((s,i)=>d[i]=s.innerHTML);try{localStorage.setItem('deck-scrum-template-v1',JSON.stringify(d));
+    const b=document.getElementById('editBanner');b.textContent='저장됨 ✓';b.classList.add('show');setTimeout(()=>{if(!editor.isActive)b.classList.remove('show');else b.textContent='편집 모드 · 텍스트 클릭 후 수정 · Ctrl+S 저장';},1200);}catch(e){}},
+  load(){try{const d=JSON.parse(localStorage.getItem('deck-scrum-template-v1')||'null');if(!d)return;document.querySelectorAll('.slide').forEach((s,i)=>{if(d[i])s.innerHTML=d[i];});}catch(e){}}};
+editor.load();
+const tgl=document.getElementById('editToggle'),hz=document.getElementById('editHotzone');let ht=null;
+tgl.addEventListener('click',()=>editor.toggle());hz.addEventListener('click',()=>editor.toggle());
+hz.addEventListener('mouseenter',()=>{clearTimeout(ht);tgl.classList.add('show');});
+hz.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)tgl.classList.remove('show');},400);});
+tgl.addEventListener('mouseenter',()=>clearTimeout(ht));tgl.addEventListener('mouseleave',()=>{ht=setTimeout(()=>{if(!editor.isActive)tgl.classList.remove('show');},400);});
+addEventListener('keydown',e=>{if((e.key==='e'||e.key==='E')&&!e.target.getAttribute('contenteditable'))editor.toggle();
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();editor.save();}if(e.key==='Escape'&&editor.isActive)editor.toggle();});
+</script>
+
+<!-- ===== PRESENTER NOTES (one entry per slide; edit freely) =====
+     NOTES drives both the N panel and the P / ⌘P presenter window. b is that slide's script;
+     split paragraphs with \n\n (both views keep the line breaks). -->
+<script>
+const NOTES=[
+ {h:"01 · 표지", b:"오늘은 스크럼을 한 바퀴 돌아봐요. 예시는 가상의 스터디 관리 앱을 만드는 「완주클럽」 팀이에요.\n\n개념 설명은 유튜브 채널 「일하는 우리(working us,)」의 스크럼 영상 시리즈를 참고했고, 예시 문구와 숫자는 이 저장소를 위해 새로 만들었어요."},
+ {h:"02 · Contents", b:"순서는 네 가지예요.\n\n먼저 스크럼 전체의 큰 그림을 보고, 비전·로드맵·프로덕트 백로그·유저 스토리로 계획을 세우는 법, 플래닝 포커와 릴리즈 플래닝으로 일정을 잡는 법, 마지막으로 스프린트 하나가 어떻게 돌아가는지 봐요."},
+ {h:"03 · 긴 계획을 점점 짧은 단위로 쪼개요", b:"스크럼은 긴 목표를 점점 짧은 단위로 쪼갠 다음, 짧은 기간을 계속 반복하며 일하는 방법이에요.\n\n비전은 3~5년 목표예요. 그 가운데 첫 1년을 분기별로 나눈 것이 로드맵이고, 로드맵의 1분기, 즉 앞으로 3개월 동안 할 일을 적은 목록이 프로덕트 백로그예요. 이 3개월을 보통 2주짜리 스프린트로 나누면 6~7개가 생겨요.\n\n스프린트 길이는 1주에서 1달 사이에서 팀이 정해요. 2주 스프린트라면 평일 10일이고, 스프린트가 진행되는 동안 매일 데일리 스크럼을 해요.\n\n흐린 점선 칸은 기간에 따라 없을 수도 있는 칸이에요. 비전이 3년이면 4·5년째는 없어요."},
+ {h:"04 · 계획을 세운 다음, 스프린트를 반복해요", b:"스크럼의 흐름을 한 장에 그렸어요. 그림 아래에 이 덱에서 쓰는 색을 모아 두었어요. 이 그림에는 초록과 회색만 나오고, 나머지 색은 뒤의 그림에서 나와요.\n\n위쪽 네 칸은 스프린트를 시작하기 전에 세우는 계획이에요. 비전은 상황이 바뀌면 다시 세우고, 프로덕트 백로그는 스프린트 중에도 다듬어요.\n\n그다음부터는 초록 점선 안을 반복해요. 첫날 스프린트 플래닝에서 이번 스프린트의 할 일인 스프린트 백로그를 만들고, 스프린트를 진행하는 동안 매일 데일리 스크럼을 해요. 마지막 날에는 결과물을 놓고 이해관계자와 스프린트 리뷰를 하고, 팀원끼리 회고를 한 뒤 다음 스프린트로 넘어가요."},
+ {h:"05 · 팀의 3~5년 목표를 한 문장으로 적어요", b:"1단계는 비전이에요. 팀의 3~5년 목표를 한 문장으로 적어요.\n\n세우는 방법은 여러 가지이고, 그중 하나가 엘리베이터 피치예요. 엘리베이터를 타고 올라가는 짧은 시간 안에 소개할 수 있는 비전이라는 뜻이에요.\n\n완주클럽 팀의 예를 왼쪽 위에서부터 번호 순서대로 읽으면 이렇게 돼요. 스터디 관리 앱에 해당하는 완주클럽은 혼자 공부하다 자꾸 중간에 멈추곤 하는 퇴근 후 개발 공부를 하는 직장인에게, 오픈 채팅방 스터디와 달리 출석과 진도가 자동으로 쌓이는 스터디 방을 갖고 끝까지 함께 완주하는 경험을 제공합니다."},
+ {h:"06 · 비전을 먼저 세우는 이유 세 가지", b:"비전을 먼저 세워야 하는 이유는 세 가지예요.\n\n첫째, 엉뚱한 방향으로 가지 않게 해 줘요. 팀 비전은 회사 비전에서 나와요. 교육 회사라고 해서 내 마음대로 쇼핑몰을 만들 수는 없어요.\n\n둘째, 내 일의 의미를 알게 해 줘요. 출석 알림 문구를 다듬는 일이 왜 필요한지 의문이 들어도, 개발 공부를 시작한 사람이 끝까지 완주하도록 돕는다는 비전에 비추면 의미가 보여요.\n\n셋째, 무엇부터 할지 정하게 해 줘요. 다크 모드, 스터디 찾기 검색, AI 문제 추천처럼 하고 싶은 일이 많을 때 비전이 시작점을 골라 줘요.\n\n그리고 비전은 시장이나 상황이 바뀌면 언제든 유연하게 다시 세워요."},
+ {h:"07 · 1년 목표를 분기마다 굵직한 일 3개로 적어요", b:"2단계 앞부분은 로드맵이에요. 비전의 첫 1년을 분기별로 나누고, 분기마다 굵직한 일을 3개 정도 적어요.\n\n표는 단순하지만, 이렇게 단순하게 만들려면 리서치와 회의를 충분히 거쳐야 해요.\n\n이 가운데 1분기가 다음 장에서 볼 프로덕트 백로그로 이어져요."},
+ {h:"08 · 3개월 할 일을 우선순위대로 한 줄로 세워요", b:"2단계 뒷부분은 프로덕트 백로그예요. 로드맵의 1분기, 즉 앞으로 3개월 동안 할 일을 우선순위대로 한 줄로 세운 목록이에요.\n\n지금 당장 하거나 중요한 일은 위에, 나중에 해도 되는 일은 아래에 둬요. 위쪽 할 일은 바로 시작할 수 있게 자세히 써요. 완주클럽 팀이라면 스터디 방 만들기·참여하기 출시하기 아래에 가입과 로그인, 방 만들기 화면, 초대 링크 참여 같은 하위 할 일을 적어요. 아래쪽은 두루뭉술해도 괜찮아요.\n\n이 목록의 주인은 프로덕트 오너예요. 업무 시간 대부분을 이 목록을 관리하는 데 쓰고, 할 일을 넣고 순서를 정하고 다시 자세히 써요. 결정은 프로덕트 오너가 하지만, 팀원, 고객, 의사결정권자와 소통한 결과를 반영하고 혼자 정하지는 않아요."},
+ {h:"09 · 할 일을 누가, 왜, 무엇을 원하는지로 바꿔 적어요", b:"3단계는 유저 스토리예요. 스크럼에서는 프로덕트 백로그의 할 일을 유저 스토리 형식으로 적기를 권해요.\n\n출석 체크 기능 만들기를 바꾸면, 퇴근 후 공부하는 직장인 스터디원은 바쁜 주에도 스터디 모임에서 빠지지 않기 위해서 모임 30분 전에 출석 알림을 받기를 원한다, 가 돼요.\n\n효과는 세 가지예요. 할 일 자체가 고객 입장에서 쓰여 있어서 일하는 내내 고객의 눈으로 생각하게 돼요. 그러다 보면 더 나은 방식을 찾아요. 처음에는 출석 버튼만 만들려 했지만, 고객이 바쁜 직장인이라는 점을 떠올리고 모임 전 알림을 더하는 식이에요. 마지막으로 애자일은 문서보다 소통을 중시해서, 긴 기획안 대신 유저 스토리를 적어 두고 실제 결과물을 보여 주며 일하는 편이 더 빨라요."},
+ {h:"10 · 할 일마다 며칠 걸릴지 카드로 추정해요", b:"4단계는 플래닝 포커예요. 프로덕트 백로그의 할 일마다 며칠이 걸릴지 팀 전체가 카드로 추정해요.\n\n카드의 숫자는 작업 일수이고, 1/2은 반나절이에요. 1, 2, 3, 5, 8, 13에서 3부터는 앞의 두 숫자를 더한 값이에요.\n\n각자 카드를 내요. 주니어가 8을, 시니어가 2를 냈다면 왜 그렇게 생각했는지 이야기해요. 이 과정에서 걱정, 경험, 지식이 오가고, 합의가 되면 다음 할 일로 넘어가요.\n\n숫자가 건너뛰는 이유는 상대적으로 추정하기 위해서예요. 정확히 며칠인지 묻는 것보다, 이미 해 본 2일짜리와 3일짜리 일을 합친 만큼이니 5일쯤이라고 비교하는 편이 훨씬 답하기 쉬워요.\n\n그리고 플래닝 포커는 데드라인이 아니에요. 추정일 뿐이고 상황에 따라 언제든 바뀔 수 있어요."},
+ {h:"11 · 추정한 할 일을 3개월의 스프린트에 나눠 넣어요", b:"5단계는 릴리즈 플래닝이에요. 플래닝 포커로 추정한 할 일을 앞으로 3개월 동안의 스프린트에 나눠 넣어요.\n\n순서는 세 가지예요. 먼저 스프린트 기간을 정해요. 보편적인 기간은 2주이고, 2주로 시작해서 스프린트를 세 번쯤 돌려 본 뒤 1주나 3주로 바꿔도 돼요. 1주는 미팅이 너무 잦아 부담이 되고, 3주 이상은 피드백 주기가 길어져요. 다만 2주는 보편적인 기준일 뿐이에요. 다음으로 스프린트마다 일할 수 있는 날을 세요. 공휴일과 미리 정해진 동료의 휴가는 빼요. 마지막으로 할 일을 스프린트에 넣어요. 할 일마다 걸리는 시간을 이미 알고 있어서 어렵지 않아요.\n\n완주클럽 팀은 3일, 3일, 2일짜리를 스프린트 1에, 2일과 5일짜리를 스프린트 2에, 1일과 8일짜리를 스프린트 3에 넣었어요. 스프린트 1은 팀 워크숍 하루를 빼서 9일, 스프린트 2는 팀원 휴가를 빼서 8일, 스프린트 3은 10일이라 모두 일할 수 있는 날 안에 들어가요."},
+ {h:"12 · 할 일은 한 스프린트 안에서 시작하고 끝나요", b:"릴리즈 플래닝에서 꼭 지킬 규칙이 하나 있어요. 할 일 하나가 두 스프린트에 걸치면 안 되고, 한 스프린트 안에서 시작하고 끝나야 해요.\n\n이 점이 일반적인 회사의 주간 일정과 달라요. 시작한 일을 끝까지 마쳐야 잘된 점과 안된 점을 확인하고, 다음 스프린트를 더 잘할 수 있기 때문이에요.\n\n이 규칙은 7단계의 스프린트를 지키는 세 가지에서도 다시 나와요."},
+ {h:"13 · 스프린트 하나는 이렇게 구성돼요", b:"6단계는 스프린트 개요예요. 스프린트 기간이 1주든 4주든 구성은 같고, 화면은 2주 스프린트의 예예요.\n\n첫날에는 스프린트 플래닝을 해요. 스프린트가 진행되는 동안에는 매일 15분 이내로 데일리 스크럼을 해요. 그림에서는 데일리 스크럼을 스프린트 플래닝 다음 날부터 리뷰·회고 전날까지, 즉 2일째부터 9일째까지로 그렸어요.\n\n프로덕트 백로그 다듬기는 매일 필수가 아니고 필요할 때만 해요. 마지막 날에는 스프린트 리뷰와 회고를 해요."},
+ {h:"14 · 자리마다 참여하는 사람이 달라요", b:"활동마다 참여하는 사람이 달라요. 스프린트 플래닝에는 할 일을 알려 주는 프로덕트 오너도 함께하고, 프로덕트 오너 + 팀원이라고 할 때 팀원은 개발팀이에요.\n\n스프린트 플래닝은 팀원 모두가 참여해요. 프로덕트 오너가 이번 스프린트의 할 일을 알려 주면, 팀원들이 어떻게 진행할지 이야기해요. 데일리 스크럼도 팀원 모두가 15분을 넘지 않게 어제 한 일, 오늘 할 일, 지금 가진 고민을 이야기해요.\n\n프로덕트 백로그 다듬기는 프로덕트 오너와 팀원이 함께 해요. 새 할 일을 넣고, 이미 들어간 할 일에 피드백하고, 플래닝 포커로 크기를 추정해요.\n\n스프린트 리뷰와 회고는 헷갈리기 쉬워요. 리뷰는 완료한 일 그 자체를 이야기하는 자리라서 고객, 사용자, 회사의 의사결정권자까지 이해관계자가 모두 참석해요. 회고는 우리가 일하는 방식을 이야기하는 자리라서 팀원끼리만 해요. 서로 존중하고 배려하면서 솔직하게 말해요.\n\n스크럼 마스터는 이 모든 활동의 책임자예요. 팀이 스크럼 방식으로 일하도록 이끌어요."},
+ {h:"15 · 스프린트 첫날, 할 일을 고르고 잘게 나눠요", b:"7단계는 스프린트 플래닝과 스프린트 백로그예요. 스프린트 첫날에 하는 일이에요.\n\n먼저 프로덕트 오너가 프로덕트 백로그에서 이번 스프린트에 할 일을 골라 알려 줘요. 이렇게 옮긴 목록이 스프린트 백로그예요.\n\n개발팀은 각 할 일을 더 작은 세부 할 일로 나누고, 세부 할 일마다 걸리는 시간을 추정해요. 플래닝 포커에서는 일 단위로 추정했지만, 여기서는 2시간, 4시간처럼 시간 단위로 추정해요.\n\n마지막으로 프로덕트 오너, 스크럼 마스터, 개발팀이 함께 스프린트 목표를 한 문장으로 적어요. 스프린트 백로그와 세부 할 일을 모두 아우르는 문장이고, 이것까지 적으면 스프린트 플래닝이 끝나요."},
+ {h:"16 · 두 백로그는 주인이 달라요", b:"두 백로그는 주인이 달라요.\n\n프로덕트 백로그의 주인은 프로덕트 오너예요. 어떤 할 일을 넣을지, 우선순위를 어떻게 둘지 정하고, 이번 스프린트로 옮길 할 일도 골라요.\n\n스프린트 백로그의 주인은 개발팀이에요. 각 할 일을 어떻게 진행할지는 전적으로 개발팀이 정해요. 스프린트가 진행되는 중에 스프린트 백로그를 바꿀 수 있는 것도 개발팀뿐이고, 이때도 큰 일은 넣지 않고 작은 세부 할 일만 넣고 빼요.\n\n스프린트 목표만큼은 세 역할이 함께 적어요."},
+ {h:"17 · 스프린트가 그냥 주간 일정이 되지 않게 지켜요", b:"스프린트가 그냥 주간 일정이 되지 않게 지켜야 할 것이 세 가지 있어요.\n\n첫째, 모든 일은 스프린트 안에서 시작하고 끝나요. 릴리즈 플래닝에서 본 규칙과 같아요. 둘째, 매 스프린트가 이전보다 나아져야 해요. 리뷰와 회고에서 나온 내용을 다음 스프린트에 반영해요. 셋째, 스프린트 중간에 새 일을 넣지 않아요. 변화가 생기면 바로 다음 스프린트에 반영해요.\n\n스크럼의 가장 큰 강점은 변화에 빠르고 유연하게 대응하는 것이에요. 스프린트는 짧으면 1주, 길어야 1달이어서 진행 중인 스프린트만 지켜도 충분히 빠르게 대응할 수 있어요.\n\n기간을 보통 2주로 잡는 이유도 여기에 있어요. 1주면 미팅이 너무 잦아 부담이 되고, 3주 이상이면 피드백 주기가 길어져서 팀이 중간에 잘못 가고 있을 때 바로잡기 어려워요. 다만 2주는 보편적인 기준일 뿐이고, 팀에 맞는 기간을 정했다면 그대로 쓰면 돼요."},
+ {h:"18 · 한눈에 보기", b:"지금까지 본 내용을 한 표로 정리했어요.\n\n위에서부터 계획을 세우는 순서대로 비전, 로드맵, 프로덕트 백로그, 유저 스토리, 플래닝 포커, 릴리즈 플래닝이 오고, 그 아래는 스프린트 안에서 반복하는 활동이에요.\n\n주인이 정해진 것은 두 가지예요. 프로덕트 백로그는 프로덕트 오너가, 스프린트 백로그는 개발팀이 관리해요. 그리고 스프린트 리뷰에는 이해관계자가 함께하지만, 회고는 팀원끼리만 해요."},
+ {h:"19 · 클로징", b:"마지막으로, 팀이 스크럼을 하지 않아도 혼자 쓸 수 있는 방법이 있어요.\n\n팀 비전을 혼자서라도 적어 두면 갑자기 받은 일의 방향과 의미를 알기 쉬워요. 출근하면 오늘 할 일을 적고 우선순위를 매기고, 급한 일은 자세히 적어요. 할 일 하나를 1분만 들여 유저 스토리로 바꿔 쓰면 고객 관점과 더 나은 방식이 따라와요. 일정을 협상할 때는 비슷한 일이 3일 걸렸고 이번 일은 새로워서 5일 정도 필요하다처럼 근거를 대요. 매주 월요일 업무를 시작하기 전에 30분 동안 이번 주 할 일을 정리해요.\n\n개념 설명은 유튜브 채널 「일하는 우리(working us,)」의 스크럼 영상 시리즈를 참고했어요. 완주클럽 팀은 이 저장소를 위해 만든 가상의 팀이에요."},
+];
+window.updateNotes=function(i){const n=NOTES[i]||{h:'',b:''};document.getElementById('ntHead').textContent=n.h;document.getElementById('ntBody').textContent=n.b;document.getElementById('notesPanel').scrollTop=0;};
+let notesOpen=false;
+addEventListener('keydown',e=>{if(e.target.getAttribute&&e.target.getAttribute('contenteditable'))return;
+  if((e.code==='KeyN'||e.key==='n'||e.key==='N')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){notesOpen=!notesOpen;document.getElementById('notesPanel').classList.toggle('show',notesOpen);}});   /* e.code: works with the Korean IME on */
+updateNotes(deck.i);
+</script>
+
+<!-- ===== PRESENTER WINDOW (P / ⌘P / Ctrl+P; keep) =====
+     Opens a second window synced with this deck: current + next slide previews, the NOTES script,
+     a timer and font-size buttons. ⌘P / Ctrl+P is taken over, so print/PDF goes through the browser menu
+     (macOS File → Print; Chrome/Edge ⋮ / ⋯ → Print), Chrome's system print dialog (Ctrl+Shift+P on
+     Windows/Linux, ⌥⌘P on macOS), or headless --print-to-pdf.
+     Shared SVG defs outside the slides (a <symbol>/<marker>/<linearGradient> sprite referenced via
+     <use href="#…"> or url(#…)) must sit in a zero-size element with data-sprite so the previews resolve them. -->
+<script>
+(function () {
+  let pw = null, t0 = Date.now();
+  /* e.code too, so P still works while the Korean IME is on (e.key then reports 'ㅔ' or 'Process') */
+  const isP = e => e.code === 'KeyP' || e.key === 'p' || e.key === 'P';
+  const css = '*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1d1d21!important;color:#eee;font-family:var(--sans)}' +
+    '.pz-pp{display:grid;grid-template-columns:minmax(300px,1fr) 2fr;grid-template-rows:auto 1fr;gap:18px;height:100%;padding:18px}' +
+    '.pz-bar{grid-column:1/3;display:flex;align-items:center;gap:16px;font-family:var(--mono);font-size:18px}' +
+    '.pz-bar b{color:var(--red);font-size:26px}.pz-bar .pz-tm{margin-left:auto;font-size:30px;color:#fff}' +
+    '.pz-bar button{background:#333;color:#eee;border:1px solid #555;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}.pz-bar button:hover{background:#444}' +
+    '.pz-col{display:flex;flex-direction:column;gap:12px;min-height:0}.pz-lb{font-family:var(--mono);font-size:14px;color:#999;letter-spacing:.08em}' +
+    '.pz-pv{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#fff;flex:none;pointer-events:none}' +
+    '.pz-pv .pz-st{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}' +
+    '.pz-pv *{transition:none!important;animation:none!important}' +
+    '.pz-pv .pz-end{display:flex;height:100%;align-items:center;justify-content:center;color:#888;font-size:22px;background:#2a2a2e}' +
+    '.pz-nt{flex:1;min-height:0;overflow:auto;background:#26262b;border-radius:8px;padding:28px 34px}' +
+    '.pz-nt h3{margin:0 0 18px;color:var(--red-soft);font-size:24px}.pz-nt p{margin:0;font-size:var(--nfs,30px);line-height:1.7;white-space:pre-wrap;word-break:keep-all}';
+
+  function preview(i) {
+    const s = deck.slides[i];
+    if (!s) return '<div class="pz-end">마지막 슬라이드입니다</div>';
+    const c = s.cloneNode(true);
+    c.classList.add('active', 'visible');
+    c.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    /* if the slide sits inside a wrapper element (not directly in the stage), keep that wrapper's class so the preview styles match */
+    const wrap = s.parentElement && s.parentElement !== deck.stage ? s.parentElement.className : '';
+    return '<div class="pz-st"><div class="' + wrap + '">' + c.outerHTML + '</div></div>';
+  }
+  /* the presenter document, or null if the window is closed or no longer shows the presenter view */
+  function doc() {
+    try { const d = pw && !pw.closed && pw.document; return d && d.getElementById('pCur') ? d : null; } catch (e) { return null; }
+  }
+  function fit() {
+    const d = doc(); if (!d) return;
+    d.querySelectorAll('.pz-pv').forEach(p => { const st = p.querySelector('.pz-st'); if (st) st.style.transform = 'scale(' + (p.clientWidth / 1920) + ')'; });
+  }
+  function render() {
+    const d = doc(); if (!d) return;
+    const i = deck.i, n = (typeof NOTES !== 'undefined' && NOTES[i]) || { h: '', b: '' };
+    d.getElementById('pCur').innerHTML = preview(i);
+    d.getElementById('pNext').innerHTML = preview(i + 1);
+    d.getElementById('pNum').textContent = (i + 1) + ' / ' + deck.slides.length;
+    d.getElementById('pHead').textContent = n.h;
+    d.getElementById('pBody').textContent = n.b;
+    d.querySelector('.pz-nt').scrollTop = 0;
+    fit();
+  }
+  function clock() {
+    const d = doc(); if (!d) return;
+    const s = Math.floor((Date.now() - t0) / 1000);
+    d.getElementById('pTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function open() {
+    if (pw && !pw.closed) { if (doc()) { pw.focus(); return; } pw.close(); }   /* navigated away: start a fresh window */
+    pw = window.open('', 'deckPresenter', 'width=1280,height=760');
+    if (!pw) { alert('팝업이 차단되었습니다. 이 파일의 팝업을 허용한 뒤 P를 다시 눌러 주세요.'); return; }
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"],link[rel="preconnect"],style')].map(e => e.outerHTML).join('');
+    const sprites = [...document.querySelectorAll('[data-sprite]')].map(e => e.outerHTML).join('');
+    pw.document.open();
+    pw.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>발표자 보기 · ' + document.title + '</title>' +
+      '<base href="' + location.href.replace(/"/g, '&quot;') + '">' + styles + '<style>' + css + '</style></head><body>' +
+      '<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">' + sprites + '</div>' +
+      '<div class="pz-pp"><div class="pz-bar"><b id="pNum"></b><button id="pPrev">◀ 이전</button><button id="pNextBtn">다음 ▶</button>' +
+      '<span class="pz-tm" id="pTime">00:00</span><button id="pReset">타이머 리셋</button><button id="pFsDn">가−</button><button id="pFsUp">가+</button></div>' +
+      '<div class="pz-col"><div class="pz-lb">현재 슬라이드</div><div class="pz-pv" id="pCur"></div>' +
+      '<div class="pz-lb">다음 슬라이드</div><div class="pz-pv" id="pNext"></div></div>' +
+      '<div class="pz-col"><div class="pz-lb">스크립트</div><div class="pz-nt"><h3 id="pHead"></h3><p id="pBody"></p></div></div></div></body></html>');
+    pw.document.close();
+    const d = pw.document;
+    d.getElementById('pPrev').onclick = () => deck.prev();
+    d.getElementById('pNextBtn').onclick = () => deck.next();
+    d.getElementById('pReset').onclick = () => { t0 = Date.now(); clock(); };
+    let fs = 30; try { fs = +localStorage.getItem('presenterFs') || 30; } catch (e) { }
+    const setFs = v => { fs = Math.max(18, Math.min(56, v)); d.documentElement.style.setProperty('--nfs', fs + 'px'); try { localStorage.setItem('presenterFs', fs); } catch (e) { } };
+    setFs(fs);
+    d.getElementById('pFsDn').onclick = () => setFs(fs - 2);
+    d.getElementById('pFsUp').onclick = () => setFs(fs + 2);
+    pw.addEventListener('keydown', e => {
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); deck.next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); deck.prev(); }
+      else if (e.key === 'Home') deck.show(0); else if (e.key === 'End') deck.show(deck.slides.length - 1);
+      else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && isP(e)) e.preventDefault();
+    });
+    pw.addEventListener('resize', fit);
+    pw.addEventListener('load', fit);
+    t0 = Date.now();
+    render(); clock();
+  }
+  const show = deck.show.bind(deck);
+  deck.show = n => { show(n); render(); };
+  setInterval(clock, 1000);
+  addEventListener('keydown', e => {
+    if (!isP(e) || e.altKey) return;
+    if (e.metaKey || e.ctrlKey) {
+      if (e.shiftKey) return;   /* Ctrl+Shift+P (Windows/Linux) keeps Chrome's system print dialog; ⌥⌘P (macOS) passes the altKey check above */
+      e.preventDefault(); open();   /* ⌘P / Ctrl+P: presenter window instead of the print dialog, edit mode included */
+      return;
+    }
+    if (document.body.classList.contains('editing')) return;   /* plain P while editing is just a letter */
+    open();
+  });
+  addEventListener('beforeunload', () => { if (pw && !pw.closed) pw.close(); });
+})();
+</script>
+</body>
+</html>

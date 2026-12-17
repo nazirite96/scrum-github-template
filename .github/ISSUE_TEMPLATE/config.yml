@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 스크럼 진행 방법
+    url: https://github.com/nazirite96/scrum-github-template#스크럼을-github에-옮기면
+    about: 이 저장소에서 스크럼의 각 단계를 GitHub 기능에 어떻게 대응시켰는지 봅니다.
