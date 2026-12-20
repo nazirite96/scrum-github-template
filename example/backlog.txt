@@ -1,10 +1,10 @@
-01-signup.md|이메일로 가입하고 로그인하기|3|Sprint 1|closed
-02-create-room.md|스터디 방 만들기|3|Sprint 1|closed
-03-invite.md|초대 링크로 스터디 방에 참여하기|2|Sprint 1|closed
-04-attendance.md|출석 체크 기능 만들기|2|Sprint 2|open
-05-progress.md|주간 진도 기록하기|5|Sprint 2|open
-06-landing.md|베타 신청 랜딩 페이지 만들기|1|Sprint 3|open
-07-search.md|스터디 찾기 검색|8|Sprint 3|open
-08-invite-expiry.md|초대 링크 만료 기간 늘리기|-||open
-09-progress-chart.md|진도를 그래프로 보기|-||open
-10-dark-mode.md|다크 모드|-||open
+01-translator.md|한국어 통역기 만들기|3|Sprint 1|closed
+02-disguise.md|지구인 변장 키트 만들기|3|Sprint 1|closed
+03-fanclub.md|포포 제국 팬클럽 가입 받기|2|Sprint 1|closed
+04-rally-alert.md|집결 알림 만들기|2|Sprint 2|open
+05-progress-report.md|나라별 정복 진행률 보고하기|5|Sprint 2|open
+06-landing.md|지구인용 포포 제국 소개 페이지 만들기|1|Sprint 3|open
+07-next-target.md|다음 정복지 추천하기|8|Sprint 3|open
+08-fanclub-period.md|팬클럽 가입 기간 늘리기|-||open
+09-progress-chart.md|정복 진행률을 그래프로 보기|-||open
+10-penguins.md|남극 펭귄 정복하기|-||open
